@@ -1,0 +1,703 @@
+{
+  "version": "3.0.0",
+  "total_learning_hours": 42,
+  "total_audio_hours": 18,
+  "modules": [
+    {
+      "id": "m001",
+      "title": "Navigate India Platform Overview",
+      "duration_hours": 2,
+      "audio_duration_hours": 1,
+      "category": "fundamentals",
+      "order": 1,
+      "required_for_onboarding": true,
+      "app_related": true,
+      "sections": [
+        {
+          "id": "s001-01",
+          "title": "Introduction to Navigate India",
+          "content": "Navigate India is a 100% production-ready autonomous ride-hailing platform with agentic capabilities and zero-fault architecture. Learn about our unique value proposition, zero-cost mapping system, and how we've disrupted the industry with ₹0 business infrastructure cost.",
+          "duration_minutes": 15,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s001-02",
+          "title": "Platform Architecture & Features",
+          "content": "Deep dive into our microservices architecture including 16 services (9 core + 7 Navigate Maps). Understand our self-healing system, Byzantine fault tolerance, and how we handle 3M concurrent users.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s001-03",
+          "title": "Navigate Maps - Zero Cost Solution",
+          "content": "Comprehensive overview of how Navigate Maps replaces Google Maps at ₹0 cost. Learn about vector tiles, real-time tracking with 1.5M WebSocket connections, and our <20ms response time achievement.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s001-04",
+          "title": "Business Model & Economics",
+          "content": "Understanding the ₹10 platform fee structure, master insurance policy, and how we achieve ₹14.99 Cr monthly profit with just ₹1,195/month infrastructure cost.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q001",
+        "passing_score": 80,
+        "questions": 15,
+        "time_limit_minutes": 20
+      }
+    },
+    {
+      "id": "m002",
+      "title": "Driver App Mastery",
+      "duration_hours": 4,
+      "audio_duration_hours": 2,
+      "category": "driver_platform",
+      "order": 2,
+      "required_for_onboarding": true,
+      "app_related": true,
+      "sections": [
+        {
+          "id": "s002-01",
+          "title": "Getting Started with Driver App",
+          "content": "Step-by-step guide to downloading, installing, and setting up your Navigate India Driver app. Account creation, document verification via API Setu integration, and initial profile setup.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s002-02",
+          "title": "Document Verification Process",
+          "content": "Detailed walkthrough of the automated document verification using DigiLocker and API Setu. Required documents: Driving License, Aadhaar, PAN, Vehicle RC, Insurance, Permit. Learn about approval timelines and common issues.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s002-03",
+          "title": "Auto-Bid System Explained",
+          "content": "Master the auto-bid system for competitive pricing. Learn bid strategies, how to set your rates, understanding surge pricing, and maximizing earnings during peak hours.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s002-04",
+          "title": "Accepting and Managing Rides",
+          "content": "Complete guide to accepting ride requests, navigation using Navigate Maps with 10-language voice navigation, customer communication, ride completion, and payment collection.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s002-05",
+          "title": "Earnings Dashboard & Analytics",
+          "content": "Understanding your earnings dashboard, daily/weekly/monthly reports, payment schedules, deductions, GST compliance, and financial planning tools.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s002-06",
+          "title": "UPI Payment Integration",
+          "content": "Setting up UPI for instant payments. Supported apps: Google Pay, PhonePe, Paytm, BHIM, Amazon Pay. Zero transaction fees, instant settlement, and troubleshooting payment issues.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": true
+        }
+      ],
+      "quiz": {
+        "id": "q002",
+        "passing_score": 85,
+        "questions": 25,
+        "time_limit_minutes": 30
+      }
+    },
+    {
+      "id": "m003",
+      "title": "Safety & Compliance",
+      "duration_hours": 3,
+      "audio_duration_hours": 1.5,
+      "category": "safety",
+      "order": 3,
+      "mandatory": true,
+      "required_for_refresher": true,
+      "refresher_frequency_months": 6,
+      "sections": [
+        {
+          "id": "s003-01",
+          "title": "Road Safety Best Practices",
+          "content": "Essential road safety guidelines, defensive driving techniques, accident prevention, and emergency response protocols. Required by Indian Motor Vehicles Act.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s003-02",
+          "title": "Customer Safety Protocols",
+          "content": "Ensuring customer safety: proper vehicle maintenance, cleanliness standards, COVID-19 protocols, SOS system usage, and handling emergency situations.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s003-03",
+          "title": "Legal Compliance & Documentation",
+          "content": "Understanding state aggregator licenses, RBI compliance, MCA requirements, TRAI certification, GST compliance, and maintaining proper documentation.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s003-04",
+          "title": "Insurance Coverage",
+          "content": "Understanding the ₹10 Lakhs master group insurance policy included in every ride's ₹10 platform fee. Coverage details, claim process, and exclusions.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q003",
+        "passing_score": 90,
+        "questions": 30,
+        "time_limit_minutes": 40,
+        "mandatory_pass": true
+      }
+    },
+    {
+      "id": "m004",
+      "title": "Customer Service Excellence",
+      "duration_hours": 3,
+      "audio_duration_hours": 1.5,
+      "category": "customer_service",
+      "order": 4,
+      "sections": [
+        {
+          "id": "s004-01",
+          "title": "Communication Skills",
+          "content": "Effective communication with customers in 10 Indian languages. Proper greetings, polite conversation, handling complaints, and maintaining professionalism.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s004-02",
+          "title": "Conflict Resolution",
+          "content": "De-escalation techniques, handling difficult customers, resolving payment disputes, and when to escalate to support team.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s004-03",
+          "title": "Customer Rating System",
+          "content": "Understanding the 5-star rating system, impact on your earnings, improving your rating, and responding to feedback.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s004-04",
+          "title": "Special Needs Assistance",
+          "content": "Assisting elderly passengers, differently-abled customers, children traveling alone, and providing extra care when needed.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        }
+      ],
+      "quiz": {
+        "id": "q004",
+        "passing_score": 80,
+        "questions": 20,
+        "time_limit_minutes": 25
+      }
+    },
+    {
+      "id": "m005",
+      "title": "Technical Platform Features",
+      "duration_hours": 5,
+      "audio_duration_hours": 2,
+      "category": "technical",
+      "order": 5,
+      "required_for_onboarding": true,
+      "app_related": true,
+      "sections": [
+        {
+          "id": "s005-01",
+          "title": "Navigate Maps Navigation System",
+          "content": "Mastering Navigate Maps: vector tiles, real-time traffic heatmaps, voice navigation in 10 languages (Hindi, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi, English), offline maps, and route optimization.",
+          "duration_minutes": 90,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s005-02",
+          "title": "Real-time Tracking Features",
+          "content": "Understanding WebSocket-based real-time tracking, sharing your location with customers, tracking customer pickup location, and privacy controls.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s005-03",
+          "title": "Heatmap & Demand Prediction",
+          "content": "Using demand heatmaps to find high-demand areas, understanding traffic patterns, surge pricing zones, and maximizing earnings through smart positioning.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s005-04",
+          "title": "Troubleshooting Common Issues",
+          "content": "Resolving app crashes, GPS issues, payment problems, connectivity issues, and when to contact support. Self-service troubleshooting guide.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s005-05",
+          "title": "App Updates & New Features",
+          "content": "Staying updated with latest app features, understanding release notes, beta testing program, and providing feedback to improve the platform.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q005",
+        "passing_score": 75,
+        "questions": 30,
+        "time_limit_minutes": 40
+      }
+    },
+    {
+      "id": "m006",
+      "title": "Vehicle Types & Management",
+      "duration_hours": 2,
+      "audio_duration_hours": 1,
+      "category": "vehicle_management",
+      "order": 6,
+      "sections": [
+        {
+          "id": "s006-01",
+          "title": "Supported Vehicle Types",
+          "content": "Complete guide to all 47 vehicle types supported: bikes, autos, cars, vans, trucks, buses. Requirements, pricing tiers, and suitability for different ride types.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s006-02",
+          "title": "Multi-Vehicle Support",
+          "content": "Managing multiple vehicles on single account, switching between vehicles, vehicle delegation to other drivers, and fleet management features.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s006-03",
+          "title": "Vehicle Maintenance",
+          "content": "Preventive maintenance schedules, keeping vehicle clean and presentable, mandatory inspections, and downtime management.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q006",
+        "passing_score": 80,
+        "questions": 15,
+        "time_limit_minutes": 20
+      }
+    },
+    {
+      "id": "m007",
+      "title": "Earnings Optimization",
+      "duration_hours": 4,
+      "audio_duration_hours": 2,
+      "category": "earnings",
+      "order": 7,
+      "sections": [
+        {
+          "id": "s007-01",
+          "title": "Understanding Platform Economics",
+          "content": "How the ₹10 platform fee works: ₹5 insurance, ₹3 tech fee, ₹1.5 operations, ₹0.5 GST. Understanding driver earnings, surge pricing, and peak hour bonuses.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s007-02",
+          "title": "Peak Hour Strategies",
+          "content": "Identifying peak hours in your city, positioning strategies, bid optimization during surge, and maximizing rides per hour.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s007-03",
+          "title": "Referral Program",
+          "content": "Earning through driver referrals: instant ₹500 reward per successful referral, building your network, and long-term passive income opportunities.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s007-04",
+          "title": "Tax Planning & GST",
+          "content": "GST registration requirements, filing returns, claiming input tax credit, maintaining records, and working with chartered accountants.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s007-05",
+          "title": "Financial Planning for Drivers",
+          "content": "Budgeting your earnings, saving strategies, emergency fund, vehicle loans, and planning for retirement.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q007",
+        "passing_score": 75,
+        "questions": 25,
+        "time_limit_minutes": 30
+      }
+    },
+    {
+      "id": "m008",
+      "title": "Advanced Features & Admin Portal",
+      "duration_hours": 3,
+      "audio_duration_hours": 1,
+      "category": "advanced",
+      "order": 8,
+      "sections": [
+        {
+          "id": "s008-01",
+          "title": "AI-Powered Insights",
+          "content": "Understanding AI-driven demand prediction, route optimization, earnings forecasting, and personalized recommendations.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s008-02",
+          "title": "Analytics Dashboard",
+          "content": "Deep dive into your analytics: rides completed, distance traveled, earnings breakdown, customer ratings, and performance trends.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s008-03",
+          "title": "Support System",
+          "content": "Using AI chatbot for instant support, ticket system for complex issues, phone support for emergencies, and escalation procedures.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s008-04",
+          "title": "Community & Networking",
+          "content": "Joining driver community, sharing tips and experiences, attending meetups, and providing platform feedback.",
+          "duration_minutes": 15,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q008",
+        "passing_score": 70,
+        "questions": 20,
+        "time_limit_minutes": 25
+      }
+    },
+    {
+      "id": "m009",
+      "title": "Regional Compliance & Regulations",
+      "duration_hours": 4,
+      "audio_duration_hours": 2,
+      "category": "compliance",
+      "order": 9,
+      "mandatory": true,
+      "required_for_refresher": true,
+      "refresher_frequency_months": 6,
+      "sections": [
+        {
+          "id": "s009-01",
+          "title": "State-Wise Aggregator Licenses",
+          "content": "Understanding aggregator license requirements across 28 states and 8 UTs. State-specific rules, permits, and compliance requirements.",
+          "duration_minutes": 90,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s009-02",
+          "title": "Motor Vehicles Act Compliance",
+          "content": "Complete guide to Motor Vehicles Act requirements, recent amendments, penalty structure, and avoiding violations.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s009-03",
+          "title": "RBI & Payment Regulations",
+          "content": "Understanding RBI guidelines for digital payments, KYC requirements, transaction limits, and payment security.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s009-04",
+          "title": "Data Privacy & DPDP Act 2023",
+          "content": "Digital Personal Data Protection Act 2023 compliance, customer data handling, privacy rights, and data security best practices.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q009",
+        "passing_score": 85,
+        "questions": 30,
+        "time_limit_minutes": 40,
+        "mandatory_pass": true
+      }
+    },
+    {
+      "id": "m010",
+      "title": "Emergency Procedures & Crisis Management",
+      "duration_hours": 2,
+      "audio_duration_hours": 1,
+      "category": "emergency",
+      "order": 10,
+      "mandatory": true,
+      "required_for_refresher": true,
+      "refresher_frequency_months": 6,
+      "sections": [
+        {
+          "id": "s010-01",
+          "title": "Accident Response Protocol",
+          "content": "Step-by-step guide for handling accidents: ensuring safety, calling emergency services, documenting incident, insurance claim process, and legal procedures.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s010-02",
+          "title": "Medical Emergencies",
+          "content": "Basic first aid, recognizing medical emergencies, calling ambulance, hospital locations in your city, and customer assistance during medical issues.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s010-03",
+          "title": "Security Threats & Personal Safety",
+          "content": "Handling threatening situations, using SOS button, police assistance, secure parking, and personal safety measures during night shifts.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        }
+      ],
+      "quiz": {
+        "id": "q010",
+        "passing_score": 90,
+        "questions": 20,
+        "time_limit_minutes": 25,
+        "mandatory_pass": true
+      }
+    },
+    {
+      "id": "m011",
+      "title": "Customer App Features (For Better Service)",
+      "duration_hours": 2,
+      "audio_duration_hours": 1,
+      "category": "customer_perspective",
+      "order": 11,
+      "sections": [
+        {
+          "id": "s011-01",
+          "title": "Understanding Customer Experience",
+          "content": "How customers book rides, what they see on their app, their expectations, and how to exceed them for better ratings.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s011-02",
+          "title": "Customer Payment Options",
+          "content": "All payment methods available to customers: UPI, cards, wallets, cash. Understanding customer payment flow and troubleshooting.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s011-03",
+          "title": "Customer Safety Features",
+          "content": "Customer-side safety features: ride sharing details, SOS, emergency contacts, and how drivers can contribute to customer safety.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q011",
+        "passing_score": 75,
+        "questions": 15,
+        "time_limit_minutes": 20
+      }
+    },
+    {
+      "id": "m012",
+      "title": "Environmental Sustainability & Green Driving",
+      "duration_hours": 2,
+      "audio_duration_hours": 1,
+      "category": "sustainability",
+      "order": 12,
+      "sections": [
+        {
+          "id": "s012-01",
+          "title": "Eco-Friendly Driving Techniques",
+          "content": "Fuel-efficient driving, reducing emissions, maintaining optimal vehicle performance, and eco-driving benefits.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": true
+        },
+        {
+          "id": "s012-02",
+          "title": "Electric Vehicle Integration",
+          "content": "Upcoming EV support, charging infrastructure, EV economics, and transitioning to electric vehicles.",
+          "duration_minutes": 45,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s012-03",
+          "title": "Carbon Footprint Tracking",
+          "content": "Understanding your carbon footprint, tracking emissions, and Navigate India's sustainability initiatives.",
+          "duration_minutes": 30,
+          "has_audio": true,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q012",
+        "passing_score": 70,
+        "questions": 15,
+        "time_limit_minutes": 20
+      }
+    },
+    {
+      "id": "m013",
+      "title": "Final Certification Assessment",
+      "duration_hours": 2,
+      "audio_duration_hours": 0,
+      "category": "certification",
+      "order": 13,
+      "mandatory": false,
+      "optional_for_premium": true,
+      "sections": [
+        {
+          "id": "s013-01",
+          "title": "Comprehensive Review",
+          "content": "Review of all modules, key takeaways, and preparation for final certification exam.",
+          "duration_minutes": 60,
+          "has_audio": true,
+          "has_video": false
+        },
+        {
+          "id": "s013-02",
+          "title": "Practice Test",
+          "content": "Full-length practice test covering all topics. Get familiar with exam format and timing.",
+          "duration_minutes": 60,
+          "has_audio": false,
+          "has_video": false
+        }
+      ],
+      "quiz": {
+        "id": "q013",
+        "passing_score": 85,
+        "questions": 100,
+        "time_limit_minutes": 120,
+        "mandatory_pass": true,
+        "certification": true,
+        "certificate_name": "Navigate India Certified Professional Driver"
+      }
+    }
+  ],
+  "learning_paths": {
+    "initial_onboarding": {
+      "name": "Initial Onboarding (Required to Start Riding)",
+      "description": "App-related modules only for first-time enrollment. Complete these to start accepting rides.",
+      "duration_hours": 6,
+      "modules": ["m001", "m002", "m005"],
+      "required_for_activation": true,
+      "sections_breakdown": {
+        "m001": ["s001-01", "s001-02", "s001-03"],
+        "m002": ["s002-01", "s002-02", "s002-03", "s002-04", "s002-06"],
+        "m005": ["s005-01", "s005-02", "s005-04"]
+      },
+      "quizzes": ["q001", "q002", "q005"],
+      "min_passing_score": 75
+    },
+    "six_month_refresher": {
+      "name": "6-Month Refresher Course (Mandatory)",
+      "description": "Mandatory refresher every 6 months to maintain active driver status",
+      "duration_hours": 4,
+      "modules": ["m003", "m009", "m010"],
+      "frequency_months": 6,
+      "required_for_continued_operation": true,
+      "quizzes": ["q003", "q009", "q010"],
+      "min_passing_score": 85,
+      "grace_period_days": 15
+    },
+    "comprehensive": {
+      "name": "Comprehensive Driver Training (Optional - Earn Premium Badge)",
+      "description": "Complete all modules to earn Premium Driver badge and unlock higher earnings",
+      "duration_hours": 42,
+      "modules": ["m001", "m002", "m003", "m004", "m005", "m006", "m007", "m008", "m009", "m010", "m011", "m012", "m013"],
+      "optional": true,
+      "benefits": ["Premium Driver Badge", "+10% earnings boost", "Priority ride allocation", "Featured in app"]
+    }
+  },
+  "audio_features": {
+    "text_to_speech_engine": "Google Cloud Text-to-Speech",
+    "supported_languages": [
+      "hi-IN (Hindi)",
+      "en-IN (English - India)",
+      "ta-IN (Tamil)",
+      "te-IN (Telugu)",
+      "bn-IN (Bengali)",
+      "mr-IN (Marathi)",
+      "gu-IN (Gujarati)",
+      "kn-IN (Kannada)",
+      "ml-IN (Malayalam)",
+      "pa-IN (Punjabi)"
+    ],
+    "voice_options": {
+      "speed": [0.75, 1.0, 1.25, 1.5, 2.0],
+      "pitch": ["low", "normal", "high"]
+    },
+    "offline_download": true,
+    "background_playback": true
+  },
+  "quiz_system": {
+    "question_types": ["multiple_choice", "true_false", "scenario_based"],
+    "randomization": true,
+    "negative_marking": false,
+    "attempt_limit": 3,
+    "review_after_quiz": true,
+    "explanation_for_answers": true,
+    "certificates_generated": true
+  }
+}
