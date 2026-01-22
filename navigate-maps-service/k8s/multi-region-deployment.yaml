@@ -1,0 +1,344 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: navigate-maps-prod
+
+---
+# Multi-Region Service Deployment
+# Regions: Mumbai, Bangalore, Delhi
+# Total Capacity: 3M users (2x target)
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tile-service-mumbai
+  namespace: navigate-maps-prod
+  labels:
+    app: tile-service
+    region: mumbai
+spec:
+  replicas: 10
+  selector:
+    matchLabels:
+      app: tile-service
+      region: mumbai
+  template:
+    metadata:
+      labels:
+        app: tile-service
+        region: mumbai
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - asia-south1  # Mumbai
+      containers:
+      - name: tile-service
+        image: navigate/tile-service:latest
+        ports:
+        - containerPort: 8090
+        env:
+        - name: REDIS_URL
+          value: "redis://redis-mumbai:6379"
+        - name: REGION
+          value: "mumbai"
+        resources:
+          requests:
+            cpu: "2"
+            memory: "4Gi"
+          limits:
+            cpu: "4"
+            memory: "8Gi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8090
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8090
+          initialDelaySeconds: 10
+          periodSeconds: 5
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tile-service-bangalore
+  namespace: navigate-maps-prod
+  labels:
+    app: tile-service
+    region: bangalore
+spec:
+  replicas: 10
+  selector:
+    matchLabels:
+      app: tile-service
+      region: bangalore
+  template:
+    metadata:
+      labels:
+        app: tile-service
+        region: bangalore
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - asia-south2  # Bangalore
+      containers:
+      - name: tile-service
+        image: navigate/tile-service:latest
+        ports:
+        - containerPort: 8090
+        env:
+        - name: REDIS_URL
+          value: "redis://redis-bangalore:6379"
+        - name: REGION
+          value: "bangalore"
+        resources:
+          requests:
+            cpu: "2"
+            memory: "4Gi"
+          limits:
+            cpu: "4"
+            memory: "8Gi"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tile-service-delhi
+  namespace: navigate-maps-prod
+  labels:
+    app: tile-service
+    region: delhi
+spec:
+  replicas: 10
+  selector:
+    matchLabels:
+      app: tile-service
+      region: delhi
+  template:
+    metadata:
+      labels:
+        app: tile-service
+        region: delhi
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - asia-south3  # Delhi
+      containers:
+      - name: tile-service
+        image: navigate/tile-service:latest
+        ports:
+        - containerPort: 8090
+        env:
+        - name: REDIS_URL
+          value: "redis://redis-delhi:6379"
+        - name: REGION
+          value: "delhi"
+        resources:
+          requests:
+            cpu: "2"
+            memory: "4Gi"
+          limits:
+            cpu: "4"
+            memory: "8Gi"
+
+---
+# Extreme Auto-Scaling (Predictive + Reactive)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: tile-service-extreme-hpa
+  namespace: navigate-maps-prod
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: tile-service-mumbai
+  minReplicas: 10
+  maxReplicas: 100  # Can scale to 100 instances
+  metrics:
+  # CPU-based
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 60  # Scale at 60% (aggressive)
+  # Memory-based
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 70
+  # Custom: Requests per second
+  - type: Pods
+    pods:
+      metric:
+        name: http_requests_per_second
+      target:
+        type: AverageValue
+        averageValue: "40000"  # 40K RPS per pod (buffer from 50K max)
+  # Custom: Active connections
+  - type: Pods
+    pods:
+      metric:
+        name: active_connections
+      target:
+        type: AverageValue
+        averageValue: "80000"  # 80K per pod (buffer from 100K max)
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0  # Instant scale-up
+      policies:
+      - type: Percent
+        value: 100  # Double capacity immediately
+        periodSeconds: 15
+      - type: Pods
+        value: 10  # Or add 10 pods
+        periodSeconds: 15
+      selectPolicy: Max  # Use whichever is more aggressive
+    scaleDown:
+      stabilizationWindowSeconds: 300  # Wait 5 min before scale-down
+      policies:
+      - type: Percent
+        value: 50  # Remove 50% max
+        periodSeconds: 60
+
+---
+# WebSocket Tracking Service (1.5M connections)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tracking-service
+  namespace: navigate-maps-prod
+spec:
+  replicas: 15  # 15 x 100K = 1.5M connections
+  selector:
+    matchLabels:
+      app: tracking-service
+  template:
+    metadata:
+      labels:
+        app: tracking-service
+    spec:
+      containers:
+      - name: tracking-service
+        image: navigate/tracking-service:latest
+        ports:
+        - containerPort: 8091
+        env:
+        - name: MAX_CONNECTIONS
+          value: "100000"  # Hard limit per pod
+        - name: REDIS_URL
+          value: "redis://redis-cluster:6379"
+        resources:
+          requests:
+            cpu: "4"
+            memory: "8Gi"
+          limits:
+            cpu: "8"
+            memory: "16Gi"
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: tracking-service-hpa
+  namespace: navigate-maps-prod
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: tracking-service
+  minReplicas: 15
+  maxReplicas: 50  # Can handle 5M connections if needed
+  metrics:
+  - type: Pods
+    pods:
+      metric:
+        name: websocket_connections
+      target:
+        type: AverageValue
+        averageValue: "90000"  # Scale before hitting 100K limit
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+      - type: Pods
+        value: 5  # Add 5 pods at a time (500K capacity)
+        periodSeconds: 10
+
+---
+# Global Load Balancer Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: navigate-maps-global
+  namespace: navigate-maps-prod
+  annotations:
+    cloud.google.com/load-balancer-type: "External"
+    networking.gke.io/load-balancer-type: "Global"
+spec:
+  type: LoadBalancer
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800  # 3 hours
+  ports:
+  - port: 443
+    targetPort: 8090
+    protocol: TCP
+    name: https
+  - port: 80
+    targetPort: 8090
+    protocol: TCP
+    name: http
+  selector:
+    app: tile-service
+
+---
+# Pod Disruption Budget (Ensure availability during updates)
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: tile-service-pdb
+  namespace: navigate-maps-prod
+spec:
+  minAvailable: 80%  # Always keep 80% running
+  selector:
+    matchLabels:
+      app: tile-service
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: tracking-service-pdb
+  namespace: navigate-maps-prod
+spec:
+  minAvailable: 90%  # Critical service
+  selector:
+    matchLabels:
+      app: tracking-service

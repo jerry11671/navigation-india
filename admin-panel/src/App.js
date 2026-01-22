@@ -87,6 +87,11 @@ const AdminDiagnostics = lazy(() => import("./components/admin/AdminDiagnostics"
 const SystemGraph = lazy(() => import("./components/panopticon/SystemGraph"));
 const CitySimulationDashboard = lazy(() => import("./components/simulation/CitySimulationDashboard"));
 const WebhookManager = lazy(() => import("./components/webhooks/WebhookManager"));
+const MonitoringDashboard = lazy(() => import("./components/MonitoringDashboard"));
+const ErrorTrackingDashboard = lazy(() => import("./components/ErrorTrackingDashboard"));
+const AutonomousDashboard = lazy(() => import("./components/AutonomousDashboard"));
+const BillingTracker = lazy(() => import("./components/BillingTracker"));
+const SystemVitals = lazy(() => import("./components/SystemVitals"));
 
 // Loading fallback component
 const LoadingFallback = () => (
@@ -194,6 +199,11 @@ function App() {
           <Route exact path="/live-negotiations" element={<ProtectedRoute><LiveNegotiationMonitor /></ProtectedRoute>} />
           <Route exact path="/city-simulation" element={<ProtectedRoute><CitySimulationDashboard /></ProtectedRoute>} />
           <Route exact path="/admin/webhooks" element={<ProtectedRoute><WebhookManager /></ProtectedRoute>} />
+          <Route exact path="/admin/vitals" element={<ProtectedRoute><SystemVitals /></ProtectedRoute>} />
+          <Route exact path="/admin/monitoring" element={<ProtectedRoute><MonitoringDashboard /></ProtectedRoute>} />
+          <Route exact path="/admin/errors" element={<ProtectedRoute><ErrorTrackingDashboard /></ProtectedRoute>} />
+          <Route exact path="/admin/autonomous" element={<ProtectedRoute><AutonomousDashboard /></ProtectedRoute>} />
+          <Route exact path="/admin/billing" element={<ProtectedRoute><BillingTracker /></ProtectedRoute>} />
 
           </Routes>
         </Suspense>

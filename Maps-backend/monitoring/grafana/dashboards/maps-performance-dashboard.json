@@ -1,0 +1,204 @@
+{
+  "dashboard": {
+    "title": "Navigate Maps Performance",
+    "tags": ["maps", "performance", "revenue"],
+    "timezone": "Asia/Kolkata",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Daily Revenue & Profit",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(platform_fee_total)",
+            "legendFormat": "Total Revenue (₹)"
+          },
+          {
+            "expr": "sum(net_profit)",
+            "legendFormat": "Net Profit (₹)"
+          },
+          {
+            "expr": "sum(maps_profit)",
+            "legendFormat": "Maps Profit (₹)"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}
+      },
+      {
+        "id": 2,
+        "title": "Ride Count (Real-time)",
+        "type": "stat",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(rides_completed_today)"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4}
+      },
+      {
+        "id": 3,
+        "title": "Profit Margin (%)",
+        "type": "gauge",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "(sum(net_profit) / sum(platform_fee_total)) * 100"
+          }
+        ],
+        "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4}
+      },
+      {
+        "id": 4,
+        "title": "Maps ROI",
+        "type": "stat",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "(sum(maps_profit) / 914) * 100"
+          }
+        ],
+        "format": "percent",
+        "gridPos": {"x": 12, "y": 4, "w": 6, "h": 4}
+      },
+      {
+        "id": 5,
+        "title": "Tile Response Time (ms)",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, sum(rate(tile_request_duration_seconds_bucket[5m])) by (le)) * 1000",
+            "legendFormat": "p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(tile_request_duration_seconds_bucket[5m])) by (le)) * 1000",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, sum(rate(tile_request_duration_seconds_bucket[5m])) by (le)) * 1000",
+            "legendFormat": "p99"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}
+      },
+      {
+        "id": 6,
+        "title": "Cache Hit Rate (%)",
+        "type": "gauge",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "(sum(redis_hits) / (sum(redis_hits) + sum(redis_misses))) * 100"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 8, "w": 6, "h": 8}
+      },
+      {
+        "id": 7,
+        "title": "Active WebSocket Connections",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(active_websocket_connections)"
+          }
+        ],
+        "gridPos": {"x": 18, "y": 8, "w": 6, "h": 8}
+      },
+      {
+        "id": 8,
+        "title": "Cost Per Ride (₹)",
+        "type": "stat",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "914 / sum(rides_completed_today)"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 16, "w": 4, "h": 4}
+      },
+      {
+        "id": 9,
+        "title": "Profit Per Ride (₹)",
+        "type": "stat",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(net_profit) / sum(rides_completed_today)"
+          }
+        ],
+        "gridPos": {"x": 4, "y": 16, "w": 4, "h": 4}
+      },
+      {
+        "id": 10,
+        "title": "Break-Even Status",
+        "type": "stat",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(rides_completed_today) > 167"
+          }
+        ],
+        "mappings": [
+          {"value": 0, "text": "Not Yet"},
+          {"value": 1, "text": "Break-Even ✓"}
+        ],
+        "gridPos": {"x": 8, "y": 16, "w": 4, "h": 4}
+      },
+      {
+        "id": 11,
+        "title": "Service Health",
+        "type": "table",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "up{job=~\"vector-tiles|tracking|heatmap\"}",
+            "format": "table"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8}
+      },
+      {
+        "id": 12,
+        "title": "Error Rate (%)",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))) * 100",
+            "legendFormat": "5xx Errors"
+          },
+          {
+            "expr": "(sum(rate(http_requests_total{status=~\"4..\"}[5m])) / sum(rate(http_requests_total[5m]))) * 100",
+            "legendFormat": "4xx Errors"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 20, "w": 12, "h": 6}
+      },
+      {
+        "id": 13,
+        "title": "Requests Per Second",
+        "type": "graph",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(rate(tile_requests_total[5m]))",
+            "legendFormat": "Tile Requests"
+          },
+          {
+            "expr": "sum(rate(api_requests_total[5m]))",
+            "legendFormat": "API Requests"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 20, "w": 12, "h": 6}
+      }
+    ],
+    "refresh": "10s",
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    }
+  }
+}

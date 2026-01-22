@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  tileserver-gl:
+    image: maptiler/tileserver-gl:latest
+    container_name: navigate-tileserver
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./tileserver/config.json:/data/config.json
+      - ./tileserver/styles:/styles
+      - ./tileserver/data:/data
+    environment:
+      - TILESERVER_PORT=8080
+    restart: unless-stopped
+    networks:
+      - navigate-network
+
+  vector-tiles-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.tiles
+    container_name: navigate-tiles
+    ports:
+      - "8090:8090"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - TILE_SERVER_URL=http://tileserver-gl:8080
+    depends_on:
+      - redis
+      - tileserver-gl
+    restart: unless-stopped
+    networks:
+      - navigate-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+
+  realtime-tracking-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.tracking
+    container_name: navigate-tracking
+    ports:
+      - "8091:8091"
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - navigate-network
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '2'
+          memory: 2G
+
+  heatmap-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile.heatmap
+    container_name: navigate-heatmap
+    ports:
+      - "8092:8092"
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - navigate-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+
+  redis-cluster-1:
+    image: redis:7-alpine
+    container_name: navigate-redis-1
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --appendonly yes
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-cluster-1-data:/data
+    networks:
+      - navigate-network
+    restart: unless-stopped
+
+  redis-cluster-2:
+    image: redis:7-alpine
+    container_name: navigate-redis-2
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --appendonly yes
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis-cluster-2-data:/data
+    networks:
+      - navigate-network
+    restart: unless-stopped
+
+  nginx-load-balancer:
+    image: nginx:alpine
+    container_name: navigate-lb
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx-maps.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - vector-tiles-service
+      - realtime-tracking-service
+      - heatmap-service
+    networks:
+      - navigate-network
+    restart: unless-stopped
+
+networks:
+  navigate-network:
+    driver: bridge
+
+volumes:
+  redis-cluster-1-data:
+  redis-cluster-2-data:

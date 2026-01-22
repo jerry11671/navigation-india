@@ -1,4 +1,8 @@
 export 'src/map/map_widget.dart';
+export 'src/map/advanced_map_widget.dart';
+export 'src/services/realtime_location_service.dart';
+export 'src/services/route_service.dart';
+export 'src/services/heatmap_service.dart';
 export 'src/performance/fps_optimizer.dart';
 export 'src/performance/optimized_image.dart';
 export 'src/performance/smooth_page_transition.dart';

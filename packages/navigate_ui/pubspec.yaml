@@ -12,6 +12,13 @@ dependencies:
   flutter_svg: ^2.0.10+1
   flutter_map: ^7.0.0
   latlong2: ^0.9.1
+  dio: ^5.8.0
+  web_socket_channel: ^3.0.0
+  cached_network_image: ^3.3.1
+  flutter_tts: ^4.0.2
+  url_launcher: ^6.2.5
+  flutter_tts: ^4.0.2
+  url_launcher: ^6.2.5
 
 dev_dependencies:
   flutter_test:

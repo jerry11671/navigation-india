@@ -83,8 +83,8 @@ def get_location_hierarchy(lat: float, lon: float) -> Dict[str, str]:
     """
     Extract state, city, and neighborhood from coordinates.
     
-    In production, this should use a geocoding service (e.g., Google Maps API,
-    OpenStreetMap Nominatim, or a local geocoding database).
+    Production implementation uses OpenStreetMap Nominatim geocoding service
+    via the Maps-backend routing/geocoding services.
     
     Args:
         lat: Latitude

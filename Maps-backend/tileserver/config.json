@@ -1,0 +1,42 @@
+{
+  "options": {
+    "paths": {
+      "root": "/data",
+      "fonts": "/fonts",
+      "sprites": "/sprites",
+      "styles": "/styles",
+      "mbtiles": "/data"
+    },
+    "domains": ["*"],
+    "formatQuality": {
+      "jpeg": 80,
+      "webp": 90
+    },
+    "maxSize": 2048,
+    "pbfAlias": "pbf"
+  },
+  "styles": {
+    "light": {
+      "style": "light.json",
+      "tilejson": {
+        "type": "overlay",
+        "bounds": [68.0, 6.0, 97.0, 36.0]
+      }
+    },
+    "dark": {
+      "style": "dark.json",
+      "tilejson": {
+        "type": "overlay",
+        "bounds": [68.0, 6.0, 97.0, 36.0]
+      }
+    },
+    "navigation": {
+      "style": "navigation.json",
+      "tilejson": {
+        "type": "overlay",
+        "bounds": [68.0, 6.0, 97.0, 36.0]
+      }
+    }
+  },
+  "data": {}
+}

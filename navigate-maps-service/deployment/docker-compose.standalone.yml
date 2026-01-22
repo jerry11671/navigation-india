@@ -1,0 +1,218 @@
+version: '3.8'
+
+# Navigate Maps Service - Standalone Deployment
+# Can be deployed completely independent from main Navigate platform
+
+services:
+  # API Gateway - Traffic routing & authentication
+  maps-api-gateway:
+    build: ../api-gateway
+    container_name: navigate-maps-gateway
+    ports:
+      - "8000:8000"  # Main API endpoint
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - TILE_SERVICE_URL=http://tile-service:8090
+      - ROUTING_SERVICE_URL=http://routing-service:8089
+      - GEOCODING_SERVICE_URL=http://geocoding-service:8088
+      - TRACKING_SERVICE_URL=http://tracking-service:8091
+      - HEATMAP_SERVICE_URL=http://heatmap-service:8092
+    depends_on:
+      - redis
+      - tile-service
+      - routing-service
+      - geocoding-service
+      - tracking-service
+      - heatmap-service
+    networks:
+      - maps-network
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+
+  # Tile Service
+  tile-service:
+    build: ../tile-service
+    container_name: navigate-tile-service
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - TILESERVER_URL=http://tileserver-gl:8080
+    depends_on:
+      - redis
+      - tileserver-gl
+    networks:
+      - maps-network
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+
+  # TileServer GL (OSM data)
+  tileserver-gl:
+    image: maptiler/tileserver-gl:latest
+    container_name: navigate-tileserver
+    volumes:
+      - ./tileserver-config:/data
+      - ./osm-data:/osm
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Routing Service
+  routing-service:
+    build: ../routing-service
+    container_name: navigate-routing
+    environment:
+      - GRAPHHOPPER_URL=http://graphhopper:8989
+      - VALHALLA_URL=http://valhalla:8002
+    depends_on:
+      - graphhopper
+      - valhalla
+    networks:
+      - maps-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+
+  # GraphHopper (Routing engine)
+  graphhopper:
+    image: graphhopper/graphhopper:latest
+    container_name: navigate-graphhopper
+    volumes:
+      - ./osm-data:/data
+    environment:
+      - JAVA_OPTS=-Xmx4g -Xms4g
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Valhalla (Alternative routing)
+  valhalla:
+    image: gisops/valhalla:latest
+    container_name: navigate-valhalla
+    volumes:
+      - ./osm-data:/custom_files
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Geocoding Service
+  geocoding-service:
+    build: ../geocoding-service
+    container_name: navigate-geocoding
+    environment:
+      - NOMINATIM_URL=http://nominatim:8080
+    depends_on:
+      - nominatim
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Nominatim (Geocoding)
+  nominatim:
+    image: mediagis/nominatim:latest
+    container_name: navigate-nominatim
+    volumes:
+      - nominatim-data:/var/lib/postgresql/12/main
+    environment:
+      - PBF_URL=https://download.geofabrik.de/asia/india-latest.osm.pbf
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Tracking Service
+  tracking-service:
+    build: ../tracking-service
+    container_name: navigate-tracking
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    networks:
+      - maps-network
+    restart: unless-stopped
+    deploy:
+      replicas: 10  # 1M concurrent connections (100K each)
+
+  # Heatmap Service
+  heatmap-service:
+    build: ../heatmap-service
+    container_name: navigate-heatmap
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Redis Cluster
+  redis:
+    image: redis:7-alpine
+    container_name: navigate-redis
+    command: redis-server --maxmemory 8gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Nginx Load Balancer
+  nginx:
+    image: nginx:alpine
+    container_name: navigate-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - maps-api-gateway
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Prometheus (Monitoring)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: navigate-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+  # Grafana (Dashboards)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: navigate-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - maps-network
+    restart: unless-stopped
+
+networks:
+  maps-network:
+    driver: bridge
+
+volumes:
+  redis-data:
+  nominatim-data:
+  prometheus-data:
+  grafana-data:

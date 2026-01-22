@@ -1,0 +1,152 @@
+groups:
+  - name: navigate_maps_alerts
+    interval: 30s
+    rules:
+      # High Error Rate
+      - alert: HighErrorRate
+        expr: (sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 1%)"
+
+      # Service Down
+      - alert: ServiceDown
+        expr: up{job=~"tile-service|routing-service|tracking-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "{{ $labels.instance }} has been down for more than 1 minute"
+
+      # High Response Time
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, service)) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time on {{ $labels.service }}"
+          description: "95th percentile response time is {{ $value }}s (threshold: 1s)"
+
+      # Low Cache Hit Rate
+      - alert: LowCacheHitRate
+        expr: (sum(rate(redis_hits[5m])) / (sum(rate(redis_hits[5m])) + sum(rate(redis_misses[5m])))) < 0.85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cache hit rate is low"
+          description: "Hit rate is {{ $value | humanizePercentage }} (threshold: 85%)"
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: (container_memory_usage_bytes / container_spec_memory_limit_bytes) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.name }}"
+          description: "Memory usage is {{ $value | humanizePercentage }}"
+
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: rate(container_cpu_usage_seconds_total[5m]) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.name }}"
+          description: "CPU usage is {{ $value | humanizePercentage }}"
+
+      # Disk Space Low
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk space low on {{ $labels.instance }}"
+          description: "Available space is {{ $value | humanizePercentage }}"
+
+      # WebSocket Connection Limit
+      - alert: HighWebSocketConnections
+        expr: websocket_connections > 95000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "WebSocket connections approaching limit"
+          description: "{{ $value }} connections (limit: 100K per instance)"
+
+      # Revenue Tracking Failure
+      - alert: RevenueTrackingDown
+        expr: up{job="revenue-service"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Revenue tracking service is down"
+          description: "Platform fee collection may be affected"
+
+      # Database Connection Pool Exhausted
+      - alert: DBConnectionPoolExhausted
+        expr: sqlalchemy_pool_size - sqlalchemy_pool_checked_out < 5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database connection pool near exhaustion"
+          description: "Only {{ $value }} connections available"
+
+      # API Key Rate Limit Exceeded
+      - alert: RateLimitExceeded
+        expr: rate(rate_limit_exceeded_total[5m]) > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High rate of rate limit violations"
+          description: "{{ $value }} violations per second"
+
+      # Backup Failure
+      - alert: BackupFailed
+        expr: time() - last_successful_backup_timestamp > 86400
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database backup has not run successfully in 24h"
+          description: "Last successful backup: {{ $value | humanizeDuration }} ago"
+
+      # OSM Data Stale
+      - alert: OSMDataStale
+        expr: time() - osm_data_last_update_timestamp > 604800
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "OSM map data is more than 7 days old"
+          description: "Last update: {{ $value | humanizeDuration }} ago"
+
+      # Low Profit Margin
+      - alert: LowProfitMargin
+        expr: (daily_net_profit / daily_total_revenue) < 0.40
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Profit margin below target"
+          description: "Current margin: {{ $value | humanizePercentage }} (target: 54%)"
+
+      # Break-Even Not Achieved
+      - alert: BreakEvenNotAchieved
+        expr: (hour() > 2) and (daily_rides_completed < 167)
+        labels:
+          severity: warning
+        annotations:
+          summary: "Daily break-even not yet achieved"
+          description: "Only {{ $value }} rides completed (target: 167)"

@@ -95,6 +95,43 @@ services:
     depends_on:
       - redis
 
+  monitoring-service:
+    build:
+      context: ./services/monitoring-service
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./services/monitoring-service:/app
+    environment:
+      - DATABASE_URL=postgresql://navigate_admin:devpassword123@postgres:5432/monitoring
+      - LOGGING_PROVIDER=multi
+      - GCP_LOGGING_ENABLED=${GCP_LOGGING_ENABLED:-false}
+      - GCP_PROJECT_ID=${GCP_PROJECT_ID:-}
+      - SEARCH_PROVIDER=postgresql
+    ports:
+      - "8090:8090"
+    networks:
+      - navigate-dev
+    depends_on:
+      - postgres
+      - redis
+
+  error-tracking-service:
+    build:
+      context: ./services/error-tracking-service
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./services/error-tracking-service:/app
+    environment:
+      - DATABASE_URL=postgresql://navigate_admin:devpassword123@postgres:5432/monitoring
+      - FCM_NOTIFICATION_URL=http://communications-service:8010/notification/push
+      - ADMIN_FCM_TOKENS=${ADMIN_FCM_TOKENS:-}
+    ports:
+      - "8091:8091"
+    networks:
+      - navigate-dev
+    depends_on:
+      - postgres
+
   negotiator-engine:
     build:
       context: ./negotiator-engine
