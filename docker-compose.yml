@@ -1,0 +1,325 @@
+version: '3.8'
+
+services:
+  # ========================================
+  # CONTAINER 1: API Gateway (Nginx)
+  # ========================================
+  nginx:
+    image: nginx:alpine
+    container_name: navigate_gateway
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      core-api:
+        condition: service_healthy
+      location-service:
+        condition: service_healthy
+      booking-payment:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+      admin-panel:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # CONTAINER 2: Core API Service
+  # (Auth + Driver Verification + Matching)
+  # ========================================
+  core-api:
+    build:
+      context: ./services/core-api
+      dockerfile: Dockerfile
+    container_name: navigate_core_api
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - DATABASE_URL=postgresql://navigate_admin:${DB_PASSWORD:-navigate_secure_pass}@postgres:5432/navigate_auth
+      - DRIVERS_DB_URL=postgresql://navigate_admin:${DB_PASSWORD:-navigate_secure_pass}@postgres:5432/navigate_drivers
+      - REDIS_URL=redis://redis:6379/0
+      - JWT_SECRET=${JWT_SECRET:-change_me_in_production_32_chars_min}
+      - JWT_EXPIRY=3600
+      - API_SETU_CLIENT_ID=${API_SETU_CLIENT_ID}
+      - API_SETU_CLIENT_SECRET=${API_SETU_CLIENT_SECRET}
+      - API_SETU_API_KEY=${API_SETU_API_KEY}
+      - GCP_PROJECT_ID=${GCP_PROJECT_ID}
+      - GCS_BUCKET_NAME=${GCS_BUCKET_NAME:-navigate-driver-documents}
+      - DOCUMENT_AI_PROCESSOR_ID=${DOCUMENT_AI_PROCESSOR_ID}
+      - SMS_API_KEY=${SMS_API_KEY}
+      - LOCATION_SERVICE_URL=http://location-service:8003
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # CONTAINER 3: Location Service (Node.js)
+  # Real-time GPS tracking with WebSockets
+  # ========================================
+  location-service:
+    build:
+      context: ./services/location-service
+      dockerfile: Dockerfile
+    container_name: navigate_location
+    ports:
+      - "8003:8003"
+    environment:
+      - PORT=8003
+      - REDIS_URL=redis://redis:6379/1
+      - MAX_SEARCH_RADIUS_KM=10
+      - LOCATION_UPDATE_INTERVAL_SEC=5
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # CONTAINER 4: Booking & Payment Service
+  # Consolidated ride lifecycle + payments
+  # ========================================
+  booking-payment:
+    build:
+      context: ./services/booking-payment
+      dockerfile: Dockerfile
+    container_name: navigate_booking_payment
+    ports:
+      - "8006:8006"
+    environment:
+      - PORT=8006
+      - DATABASE_URL=postgresql://navigate_admin:${DB_PASSWORD:-navigate_secure_pass}@postgres:5432/navigate_bookings
+      - PAYMENTS_DB_URL=postgresql://navigate_admin:${DB_PASSWORD:-navigate_secure_pass}@postgres:5432/navigate_payments
+      - REDIS_URL=redis://redis:6379/2
+      - CORE_API_URL=http://core-api:8000
+      - LOCATION_SERVICE_URL=http://location-service:8003
+      - NOTIFICATION_SERVICE_URL=http://notification:8004
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET}
+      - BASE_FARE=50
+      - PER_KM_RATE=12
+      - PER_MIN_RATE=2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      core-api:
+        condition: service_healthy
+      location-service:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8006/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # CONTAINER 5: Notification Service
+  # Async notifications (Push, SMS, Email)
+  # ========================================
+  notification:
+    build:
+      context: ./services/notification
+      dockerfile: Dockerfile
+    container_name: navigate_notification
+    ports:
+      - "8004:8004"
+    environment:
+      - PORT=8004
+      - REDIS_URL=redis://redis:6379/3
+      - FCM_SERVER_KEY=${FCM_SERVER_KEY}
+      - SMS_API_KEY=${SMS_API_KEY}
+      - SMS_GATEWAY_URL=${SMS_GATEWAY_URL}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # CONTAINER 6: Redis (Cache & Queue)
+  # ========================================
+  redis:
+    image: redis:7-alpine
+    container_name: navigate_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 2gb
+      --maxmemory-policy allkeys-lru
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # CONTAINER 7: PostgreSQL (All Databases)
+  # ========================================
+  postgres:
+    image: postgres:14-alpine
+    container_name: navigate_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=navigate_admin
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-navigate_secure_pass}
+      - POSTGRES_DB=navigate_auth
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init-db.sql:/docker-entrypoint-initdb.d/01-init-db.sql:ro
+      - ./postgres/backup:/backup
+    command: >
+      postgres
+      -c shared_buffers=256MB
+      -c max_connections=200
+      -c effective_cache_size=1GB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c work_mem=2MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U navigate_admin -d navigate_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================
+  # CONTAINER 8: Admin Panel (React)
+  # ========================================
+  admin-panel:
+    build:
+      context: ./admin-panel
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_API_URL=http://localhost/api
+    container_name: navigate_admin_panel
+    ports:
+      - "3000:80"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - navigate-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  navigate-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local

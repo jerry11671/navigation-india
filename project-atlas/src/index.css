@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  --void: #050505;
+  --cyan: #00f3ff;
+  --magenta: #ff4dff;
+  --plasma: #7c3aed;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.14);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(1200px 600px at 18% 12%, rgba(124, 58, 237, 0.18), transparent 60%),
+    radial-gradient(900px 500px at 82% 18%, rgba(0, 243, 255, 0.16), transparent 55%),
+    radial-gradient(900px 600px at 50% 92%, rgba(255, 77, 255, 0.1), transparent 55%),
+    var(--void);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  overflow: hidden;
+}
+
+a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}

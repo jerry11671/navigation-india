@@ -1,0 +1,14 @@
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+redis==5.0.1
+pydantic==2.5.0
+loguru==0.7.2
+razorpay==1.4.1
+requests==2.31.0
+httpx==0.25.2
+psutil==5.9.8
+psycopg2-binary==2.9.9
+PyJWT==2.8.0
+
+prometheus-client==0.19.0
+prometheus-fastapi-instrumentator==6.1.0

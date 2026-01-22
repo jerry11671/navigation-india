@@ -1,0 +1,384 @@
+[
+  {
+    "id": "admin-panel",
+    "title": "Admin Panel",
+    "path": "/doc/admin-panel/README.md",
+    "children": [
+      {
+        "id": "admin-panel/README.md",
+        "title": "README",
+        "path": "/doc/admin-panel/README.md"
+      },
+      {
+        "id": "admin-panel/public",
+        "title": "Public",
+        "path": "/doc/admin-panel/public/README.md",
+        "children": [
+          {
+            "id": "admin-panel/public/README.md",
+            "title": "README",
+            "path": "/doc/admin-panel/public/README.md"
+          }
+        ]
+      },
+      {
+        "id": "admin-panel/README copy.md",
+        "title": "README Copy",
+        "path": "/doc/admin-panel/README%20copy.md"
+      }
+    ]
+  },
+  {
+    "id": "customer-ui",
+    "title": "Customer Ui",
+    "path": "/doc/customer-ui/README.md",
+    "children": [
+      {
+        "id": "customer-ui/README.md",
+        "title": "README",
+        "path": "/doc/customer-ui/README.md"
+      }
+    ]
+  },
+  {
+    "id": "docs",
+    "title": "Docs",
+    "path": "/doc/docs/customer-ui/FEATURES.md",
+    "children": [
+      {
+        "id": "docs/architecture",
+        "title": "Architecture",
+        "path": "/doc/docs/architecture/004_hitl_chatbot_design.md",
+        "children": [
+          {
+            "id": "docs/architecture/004_hitl_chatbot_design.md",
+            "title": "004 — Human-in-the-Loop (HITL) Chatbot Design",
+            "path": "/doc/docs/architecture/004_hitl_chatbot_design.md"
+          }
+        ]
+      },
+      {
+        "id": "docs/customer-ui",
+        "title": "Customer Ui",
+        "path": "/doc/docs/customer-ui/FEATURES.md",
+        "children": [
+          {
+            "id": "docs/customer-ui/FEATURES.md",
+            "title": "Features",
+            "path": "/doc/docs/customer-ui/FEATURES.md"
+          }
+        ]
+      },
+      {
+        "id": "docs/workspace",
+        "title": "Workspace",
+        "path": "/doc/docs/workspace/QUICKSTART.md",
+        "children": [
+          {
+            "id": "docs/workspace/QUICKSTART.md",
+            "title": "Quickstart",
+            "path": "/doc/docs/workspace/QUICKSTART.md"
+          },
+          {
+            "id": "docs/workspace/TITANIUM_ARCH.md",
+            "title": "Titanium Arch",
+            "path": "/doc/docs/workspace/TITANIUM_ARCH.md"
+          }
+        ]
+      },
+      {
+        "id": "docs/INFRA_MAPS_HYBRID.md",
+        "title": "Infra Maps Hybrid",
+        "path": "/doc/docs/INFRA_MAPS_HYBRID.md"
+      }
+    ]
+  },
+  {
+    "id": "driver-ui",
+    "title": "Driver Ui",
+    "path": "/doc/driver-ui/README.md",
+    "children": [
+      {
+        "id": "driver-ui/README.md",
+        "title": "README",
+        "path": "/doc/driver-ui/README.md"
+      }
+    ]
+  },
+  {
+    "id": "Maps-backend",
+    "title": "Maps Backend",
+    "path": "/doc/Maps-backend/README.md",
+    "children": [
+      {
+        "id": "Maps-backend/README.md",
+        "title": "README",
+        "path": "/doc/Maps-backend/README.md"
+      },
+      {
+        "id": "Maps-backend/agents",
+        "title": "Agents",
+        "path": "/doc/Maps-backend/agents/bid-calibration/V3_CHANGES.md",
+        "children": [
+          {
+            "id": "Maps-backend/agents/bid-calibration",
+            "title": "Bid Calibration",
+            "path": "/doc/Maps-backend/agents/bid-calibration/V3_CHANGES.md",
+            "children": [
+              {
+                "id": "Maps-backend/agents/bid-calibration/V3_CHANGES.md",
+                "title": "V3 Changes",
+                "path": "/doc/Maps-backend/agents/bid-calibration/V3_CHANGES.md"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "Maps-backend/docs",
+        "title": "Docs",
+        "path": "/doc/Maps-backend/docs/BID_CALIBRATION_AGENT.md",
+        "children": [
+          {
+            "id": "Maps-backend/docs/BID_CALIBRATION_AGENT.md",
+            "title": "BID Calibration Agent",
+            "path": "/doc/Maps-backend/docs/BID_CALIBRATION_AGENT.md"
+          },
+          {
+            "id": "Maps-backend/docs/GEOGRAPHIC_METRICS.md",
+            "title": "Geographic Metrics",
+            "path": "/doc/Maps-backend/docs/GEOGRAPHIC_METRICS.md"
+          },
+          {
+            "id": "Maps-backend/docs/LIFECYCLE_TESTING_AGENT.md",
+            "title": "Lifecycle Testing Agent",
+            "path": "/doc/Maps-backend/docs/LIFECYCLE_TESTING_AGENT.md"
+          },
+          {
+            "id": "Maps-backend/docs/MONITORING_AGENT.md",
+            "title": "Monitoring Agent",
+            "path": "/doc/Maps-backend/docs/MONITORING_AGENT.md"
+          },
+          {
+            "id": "Maps-backend/docs/OBSERVABILITY.md",
+            "title": "Observability",
+            "path": "/doc/Maps-backend/docs/OBSERVABILITY.md"
+          },
+          {
+            "id": "Maps-backend/docs/REPUTATION_AGENT.md",
+            "title": "Reputation Agent",
+            "path": "/doc/Maps-backend/docs/REPUTATION_AGENT.md"
+          },
+          {
+            "id": "Maps-backend/docs/UNIFIED_COMMAND_CENTER.md",
+            "title": "Unified Command Center",
+            "path": "/doc/Maps-backend/docs/UNIFIED_COMMAND_CENTER.md"
+          }
+        ]
+      },
+      {
+        "id": "Maps-backend/AGENT_CONFIGURATION_SUMMARY.md",
+        "title": "Agent Configuration Summary",
+        "path": "/doc/Maps-backend/AGENT_CONFIGURATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/AGENT_DOCKER_COMPOSE_CONFIGURATION.md",
+        "title": "Agent Docker Compose Configuration",
+        "path": "/doc/Maps-backend/AGENT_DOCKER_COMPOSE_CONFIGURATION.md"
+      },
+      {
+        "id": "Maps-backend/ARCHITECTURAL_IMPROVEMENTS_SUMMARY.md",
+        "title": "Architectural Improvements Summary",
+        "path": "/doc/Maps-backend/ARCHITECTURAL_IMPROVEMENTS_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/ARCHITECTURE.md",
+        "title": "Architecture",
+        "path": "/doc/Maps-backend/ARCHITECTURE.md"
+      },
+      {
+        "id": "Maps-backend/AUDIT_RISKS.md",
+        "title": "Audit Risks",
+        "path": "/doc/Maps-backend/AUDIT_RISKS.md"
+      },
+      {
+        "id": "Maps-backend/BAU_IMPLEMENTATION.md",
+        "title": "BAU Implementation",
+        "path": "/doc/Maps-backend/BAU_IMPLEMENTATION.md"
+      },
+      {
+        "id": "Maps-backend/BID_CALIBRATION_AGENT_IMPLEMENTATION_SUMMARY.md",
+        "title": "BID Calibration Agent Implementation Summary",
+        "path": "/doc/Maps-backend/BID_CALIBRATION_AGENT_IMPLEMENTATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/CONFIGURATION_COMPLETE.md",
+        "title": "Configuration Complete",
+        "path": "/doc/Maps-backend/CONFIGURATION_COMPLETE.md"
+      },
+      {
+        "id": "Maps-backend/DOCKER_COMPOSE_FIXES.md",
+        "title": "Docker Compose Fixes",
+        "path": "/doc/Maps-backend/DOCKER_COMPOSE_FIXES.md"
+      },
+      {
+        "id": "Maps-backend/DOCKER_VERIFICATION_REPORT.md",
+        "title": "Docker Verification Report",
+        "path": "/doc/Maps-backend/DOCKER_VERIFICATION_REPORT.md"
+      },
+      {
+        "id": "Maps-backend/GEOGRAPHIC_METRICS_IMPLEMENTATION_SUMMARY.md",
+        "title": "Geographic Metrics Implementation Summary",
+        "path": "/doc/Maps-backend/GEOGRAPHIC_METRICS_IMPLEMENTATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/IMPLEMENTATION_GUIDE.md",
+        "title": "Implementation Guide",
+        "path": "/doc/Maps-backend/IMPLEMENTATION_GUIDE.md"
+      },
+      {
+        "id": "Maps-backend/IMPLEMENTATION_SUMMARY.md",
+        "title": "Implementation Summary",
+        "path": "/doc/Maps-backend/IMPLEMENTATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/LADY_DRIVER_GENDER_RESTRICTION_IMPLEMENTATION.md",
+        "title": "Lady Driver Gender Restriction Implementation",
+        "path": "/doc/Maps-backend/LADY_DRIVER_GENDER_RESTRICTION_IMPLEMENTATION.md"
+      },
+      {
+        "id": "Maps-backend/LIFECYCLE_TESTING_AGENT_IMPLEMENTATION_SUMMARY.md",
+        "title": "Lifecycle Testing Agent Implementation Summary",
+        "path": "/doc/Maps-backend/LIFECYCLE_TESTING_AGENT_IMPLEMENTATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/MONITORING_AGENT_IMPLEMENTATION_SUMMARY.md",
+        "title": "Monitoring Agent Implementation Summary",
+        "path": "/doc/Maps-backend/MONITORING_AGENT_IMPLEMENTATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/OFFER_MANAGEMENT.md",
+        "title": "Offer Management",
+        "path": "/doc/Maps-backend/OFFER_MANAGEMENT.md"
+      },
+      {
+        "id": "Maps-backend/OPEN_SOURCE_MIGRATION.md",
+        "title": "Open Source Migration",
+        "path": "/doc/Maps-backend/OPEN_SOURCE_MIGRATION.md"
+      },
+      {
+        "id": "Maps-backend/PROMETHEUS_IMPLEMENTATION_SUMMARY.md",
+        "title": "Prometheus Implementation Summary",
+        "path": "/doc/Maps-backend/PROMETHEUS_IMPLEMENTATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/REALTIME_DASHBOARD.md",
+        "title": "Realtime Dashboard",
+        "path": "/doc/Maps-backend/REALTIME_DASHBOARD.md"
+      },
+      {
+        "id": "Maps-backend/REGISTRATION_COMPLIANCE.md",
+        "title": "Registration Compliance",
+        "path": "/doc/Maps-backend/REGISTRATION_COMPLIANCE.md"
+      },
+      {
+        "id": "Maps-backend/SAFETY_LOGISTICS_PROTOCOL_IMPLEMENTATION.md",
+        "title": "Safety Logistics Protocol Implementation",
+        "path": "/doc/Maps-backend/SAFETY_LOGISTICS_PROTOCOL_IMPLEMENTATION.md"
+      },
+      {
+        "id": "Maps-backend/SUBSCRIPTION_SYSTEM_SUMMARY.md",
+        "title": "Subscription System Summary",
+        "path": "/doc/Maps-backend/SUBSCRIPTION_SYSTEM_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/SWAGGER_DOCUMENTATION.md",
+        "title": "Swagger Documentation",
+        "path": "/doc/Maps-backend/SWAGGER_DOCUMENTATION.md"
+      },
+      {
+        "id": "Maps-backend/SYSTEM_LOGIC.md",
+        "title": "System Logic",
+        "path": "/doc/Maps-backend/SYSTEM_LOGIC.md"
+      },
+      {
+        "id": "Maps-backend/UNIFIED_COMMAND_CENTER_IMPLEMENTATION_SUMMARY.md",
+        "title": "Unified Command Center Implementation Summary",
+        "path": "/doc/Maps-backend/UNIFIED_COMMAND_CENTER_IMPLEMENTATION_SUMMARY.md"
+      },
+      {
+        "id": "Maps-backend/ZERO_COST_OPERATION.md",
+        "title": "Zero Cost Operation",
+        "path": "/doc/Maps-backend/ZERO_COST_OPERATION.md"
+      }
+    ]
+  },
+  {
+    "id": "negotiator-engine",
+    "title": "Negotiator Engine",
+    "path": "/doc/negotiator-engine/README.md",
+    "children": [
+      {
+        "id": "negotiator-engine/README.md",
+        "title": "README",
+        "path": "/doc/negotiator-engine/README.md"
+      }
+    ]
+  },
+  {
+    "id": "temporary",
+    "title": "Temporary",
+    "path": "/doc/temporary/customer-ui/README.md",
+    "children": [
+      {
+        "id": "temporary/customer-ui",
+        "title": "Customer Ui",
+        "path": "/doc/temporary/customer-ui/README.md",
+        "children": [
+          {
+            "id": "temporary/customer-ui/README.md",
+            "title": "README",
+            "path": "/doc/temporary/customer-ui/README.md"
+          }
+        ]
+      },
+      {
+        "id": "temporary/driver-ui",
+        "title": "Driver Ui",
+        "path": "/doc/temporary/driver-ui/README.md",
+        "children": [
+          {
+            "id": "temporary/driver-ui/README.md",
+            "title": "README",
+            "path": "/doc/temporary/driver-ui/README.md"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "AUDIT_RISKS.md",
+    "title": "Audit Risks",
+    "path": "/doc/AUDIT_RISKS.md"
+  },
+  {
+    "id": "DEBUG_MANUAL.md",
+    "title": "Debug Manual",
+    "path": "/doc/DEBUG_MANUAL.md"
+  },
+  {
+    "id": "READ_ME_NOW.txt",
+    "title": "Read ME NOW",
+    "path": "/doc/READ_ME_NOW.txt"
+  },
+  {
+    "id": "SYSTEM_LOGIC.md",
+    "title": "System Logic",
+    "path": "/doc/SYSTEM_LOGIC.md"
+  },
+  {
+    "id": "VERIFICATION_PASSED.md",
+    "title": "Verification Passed",
+    "path": "/doc/VERIFICATION_PASSED.md"
+  }
+]

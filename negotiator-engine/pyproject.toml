@@ -1,0 +1,26 @@
+[tool.poetry]
+name = "nexus-core"
+version = "0.1.0"
+description = "Nexus Core"
+authors = ["Nexus"]
+packages = [{ include = "app" }]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "0.104.1"
+uvicorn = {version = "0.24.0", extras = ["standard"]}
+fastapi-limiter = "0.1.6"
+redis = "5.0.1"
+loguru = "0.7.2"
+psycopg2-binary = "2.9.9"
+tenacity = "8.2.3"
+httpx = "0.25.2"
+pydantic = "2.5.0"
+pydantic-settings = "2.1.0"
+SQLAlchemy = "2.0.25"
+asyncpg = "0.29.0"
+PyJWT = "2.8.0"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

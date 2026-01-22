@@ -1,0 +1,364 @@
+version: '3.8'
+
+services:
+  # ============================================================================
+  # DATABASE & CACHE
+  # ============================================================================
+  
+  postgres:
+    image: postgres:15-alpine
+    container_name: navigate-postgres
+    environment:
+      POSTGRES_USER: navigate_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_MULTIPLE_DATABASES: navigate_identity,navigate_drivers,navigate_operations,navigate_treasury,navigate_wallets,navigate_payments,navigate_business_ops
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-db-optimized.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - navigate-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U navigate_admin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:alpine
+    container_name: navigate-redis
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - navigate-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================================================
+  # API GATEWAY
+  # ============================================================================
+  
+  nginx:
+    image: nginx:alpine
+    container_name: navigate-gateway
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - navigate-network
+    depends_on:
+      - core-api
+      - booking-payment
+      - location-service
+      - notification
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # ============================================================================
+  # CORE SERVICES
+  # ============================================================================
+  
+  core-api:
+    build:
+      context: ./services/core-api
+      dockerfile: Dockerfile.optimized
+    container_name: navigate-core-api
+    environment:
+      PORT: 8000
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: postgresql://navigate_admin:${POSTGRES_PASSWORD}@postgres:5432/navigate_identity
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRY: 3600
+      
+      # API Setu (configure via Panopticon)
+      API_SETU_CLIENT_ID: ${API_SETU_CLIENT_ID:-}
+      API_SETU_CLIENT_SECRET: ${API_SETU_CLIENT_SECRET:-}
+      API_SETU_API_KEY: ${API_SETU_API_KEY:-}
+      API_SETU_BASE_URL: ${API_SETU_BASE_URL:-https://apisetu.gov.in/certificate/v3/transport}
+      
+      # GCP (configure via Panopticon)
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+      GCS_BUCKET_NAME: ${GCS_BUCKET_NAME:-navigate-documents}
+      
+      # Inter-service URLs
+      LOCATION_SERVICE_URL: http://location-service:8003
+      NOTIFICATION_SERVICE_URL: http://notification:8004
+      DRIVER_VERIFICATION_URL: http://driver-verification:8002
+      
+      # SMS
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-}
+    volumes:
+      - ./services/core-api:/app
+    ports:
+      - "8000:8000"
+    networks:
+      - navigate-network
+    depends_on:
+      - postgres
+      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  driver-verification:
+    build:
+      context: ./services/driver-verification-service
+      dockerfile: Dockerfile
+    container_name: navigate-driver-verification
+    environment:
+      PORT: 8002
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: postgresql://navigate_admin:${POSTGRES_PASSWORD}@postgres:5432/navigate_drivers
+      REDIS_URL: redis://redis:6379/5
+      
+      # API Setu
+      API_SETU_CLIENT_ID: ${API_SETU_CLIENT_ID:-}
+      API_SETU_CLIENT_SECRET: ${API_SETU_CLIENT_SECRET:-}
+      API_SETU_API_KEY: ${API_SETU_API_KEY:-}
+      API_SETU_BASE_URL: ${API_SETU_BASE_URL:-https://apisetu.gov.in/certificate/v3/transport}
+      
+      # GCP
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+      GCS_BUCKET_NAME: ${GCS_BUCKET_NAME:-navigate-driver-documents}
+      DOCUMENT_AI_LOCATION: ${DOCUMENT_AI_LOCATION:-us}
+      DOCUMENT_AI_PROCESSOR_ID: ${DOCUMENT_AI_PROCESSOR_ID:-}
+      
+      # Storage
+      STORAGE_BASE_PATH: /storage
+    volumes:
+      - driver_documents:/storage
+    ports:
+      - "8002:8002"
+    networks:
+      - navigate-network
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  location-service:
+    build:
+      context: ./services/location-service
+      dockerfile: Dockerfile
+    container_name: navigate-location-service
+    environment:
+      PORT: 8003
+      NODE_ENV: ${ENVIRONMENT:-production}
+      REDIS_URL: redis://redis:6379/1
+      MAX_SEARCH_RADIUS_KM: 10
+      LOCATION_UPDATE_INTERVAL_MS: 5000
+      WS_HEARTBEAT_INTERVAL_MS: 30000
+    ports:
+      - "8003:8003"
+    networks:
+      - navigate-network
+    depends_on:
+      - redis
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  booking-payment:
+    build:
+      context: ./services/booking-payment
+      dockerfile: Dockerfile
+    container_name: navigate-booking-payment
+    environment:
+      PORT: 8006
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_OPERATIONS_URL: postgresql://navigate_admin:${POSTGRES_PASSWORD}@postgres:5432/navigate_operations
+      DATABASE_TREASURY_URL: postgresql://navigate_admin:${POSTGRES_PASSWORD}@postgres:5432/navigate_treasury
+      DATABASE_WALLETS_URL: postgresql://navigate_admin:${POSTGRES_PASSWORD}@postgres:5432/navigate_wallets
+      DATABASE_PAYMENTS_URL: postgresql://navigate_admin:${POSTGRES_PASSWORD}@postgres:5432/navigate_payments
+      REDIS_URL: redis://redis:6379/2
+      
+      # Payment Gateways (configure via Panopticon)
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      STRIPE_KEY: ${STRIPE_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      
+      # Inter-service
+      CORE_API_URL: http://core-api:8000
+      LOCATION_SERVICE_URL: http://location-service:8003
+      NOTIFICATION_SERVICE_URL: http://notification:8004
+      
+      # Pricing
+      BASE_FARE: 50
+      PER_KM_RATE: 12
+      PER_MIN_RATE: 2
+      PLATFORM_FEE_PERCENTAGE: 20
+      
+      # GST
+      COMPANY_GSTIN: ${COMPANY_GSTIN:-29AAACP1234A1Z5}
+      COMPANY_PAN: ${COMPANY_PAN:-AAACP1234A}
+    ports:
+      - "8006:8006"
+    networks:
+      - navigate-network
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+  notification:
+    build:
+      context: ./services/notification
+      dockerfile: Dockerfile
+    container_name: navigate-notification
+    environment:
+      PORT: 8004
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      REDIS_URL: redis://redis:6379/3
+      
+      # FCM (configure via Panopticon)
+      FCM_SERVER_KEY: ${FCM_SERVER_KEY:-}
+      
+      # SMS (configure via Panopticon)
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-}
+      
+      # SMTP (configure via Panopticon)
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      
+      # Settings
+      NOTIFICATION_HISTORY_TTL_DAYS: 90
+      MAX_RETRY_ATTEMPTS: 3
+    ports:
+      - "8004:8004"
+    networks:
+      - navigate-network
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # ============================================================================
+  # NEW SERVICES
+  # ============================================================================
+  
+  driver-training:
+    build:
+      context: ./services/driver-training
+      dockerfile: Dockerfile
+    container_name: navigate-driver-training
+    environment:
+      PORT: 8007
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: postgresql://navigate_admin:${POSTGRES_PASSWORD}@postgres:5432/navigate_drivers
+      REDIS_URL: redis://redis:6379/4
+      VIDEO_STORAGE_PATH: /app/videos
+      CERTIFICATE_STORAGE_PATH: /app/certificates
+      QUIZ_PASS_PERCENTAGE: 70
+      CERTIFICATE_VALIDITY_DAYS: 365
+      MAX_QUIZ_ATTEMPTS: 3
+      MIN_WATCH_PERCENTAGE: 90
+    volumes:
+      - training_videos:/app/videos
+      - training_certificates:/app/certificates
+    ports:
+      - "8007:8007"
+    networks:
+      - navigate-network
+    depends_on:
+      - postgres
+      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8007/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  public-website:
+    build:
+      context: ./public-website
+      dockerfile: Dockerfile
+    container_name: navigate-public-website
+    ports:
+      - "3000:3000"
+    networks:
+      - navigate-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ============================================================================
+  # ADMIN & MONITORING
+  # ============================================================================
+  
+  admin-panel:
+    build:
+      context: ./admin-panel
+      dockerfile: Dockerfile
+    container_name: navigate-admin-panel
+    environment:
+      REACT_APP_API_BASE_URL: ${API_BASE_URL:-http://localhost/api}
+      REACT_APP_WS_URL: ${WS_URL:-ws://localhost/ws}
+    ports:
+      - "3001:80"
+    networks:
+      - navigate-network
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: navigate-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@navigate.in}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    ports:
+      - "5050:80"
+    networks:
+      - navigate-network
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+# ============================================================================
+# NETWORKS & VOLUMES
+# ============================================================================
+
+networks:
+  navigate-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  driver_documents:
+  training_videos:
+  training_certificates:
+  pgadmin_data:

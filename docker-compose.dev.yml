@@ -1,0 +1,149 @@
+# Development Docker Compose - Hot reload enabled
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: navigate_admin
+      POSTGRES_PASSWORD: devpassword123
+      POSTGRES_DB: navigate_auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - navigate-dev
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - navigate-dev
+
+  core-api:
+    build:
+      context: ./services/core-api
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./services/core-api:/app
+    environment:
+      - JWT_SECRET=dev_secret_key_change_in_production_min_32_chars
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://navigate_admin:devpassword123@postgres:5432/navigate_auth
+      - MAIL_USERNAME=${MAIL_USERNAME:-support@navigate-india.com}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+    ports:
+      - "8000:8000"
+    networks:
+      - navigate-dev
+    depends_on:
+      - postgres
+      - redis
+
+  identity-service:
+    build:
+      context: ./identity-service
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./identity-service:/app
+    environment:
+      - JWT_SECRET=dev_secret_key_change_in_production_min_32_chars
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://navigate_admin:devpassword123@postgres:5432/navigate_auth
+    ports:
+      - "8010:8010"
+    networks:
+      - navigate-dev
+    depends_on:
+      - postgres
+      - redis
+
+  support-service:
+    build:
+      context: ./support-service
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./support-service:/app
+    environment:
+      - JWT_SECRET=dev_secret_key_change_in_production_min_32_chars
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://navigate_admin:devpassword123@postgres:5432/navigate_auth
+    ports:
+      - "8020:8020"
+    networks:
+      - navigate-dev
+    depends_on:
+      - postgres
+      - redis
+
+  treasurer:
+    build:
+      context: ./Maps-backend/agents/treasurer
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./Maps-backend/agents/treasurer:/app
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+    ports:
+      - "8030:8030"
+    networks:
+      - navigate-dev
+    depends_on:
+      - redis
+
+  negotiator-engine:
+    build:
+      context: ./negotiator-engine
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./negotiator-engine:/app
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+    ports:
+      - "8006:8006"
+    networks:
+      - navigate-dev
+    depends_on:
+      - redis
+
+  communications-service:
+    build:
+      context: ./communications-service
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./communications-service:/app
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+    ports:
+      - "8050:8050"
+    networks:
+      - navigate-dev
+    depends_on:
+      - redis
+
+  admin-panel:
+    build:
+      context: ./admin-panel
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./admin-panel:/app
+      - /app/node_modules
+    environment:
+      - REACT_APP_API_BASE_URL=http://localhost:8000
+    ports:
+      - "3002:3002"
+    networks:
+      - navigate-dev
+
+volumes:
+  postgres_dev_data:
+
+networks:
+  navigate-dev:
+    driver: bridge

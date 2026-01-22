@@ -1,0 +1,137 @@
+groups:
+  - name: navigate_traffic_anomalies
+    interval: 30s
+    rules:
+      - alert: HighTrafficSpike
+        expr: |
+          (
+            rate(maps_ride_requests_total{status="BOOKED"}[10m])
+            /
+            rate(maps_ride_requests_total{status="BOOKED"}[10m] offset 10m)
+          ) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+          component: strategist
+        annotations:
+          summary: "High traffic spike detected in {{ $labels.city }}, {{ $labels.state }}"
+          description: |
+            Ride requests increased by {{ $value | humanizePercentage }} in {{ $labels.city }}, {{ $labels.state }}.
+            Current rate: {{ $value | humanize }} rides/sec
+            Previous rate: {{ $value | humanize }} rides/sec
+          action: "Trigger surge pricing and driver broadcast via Strategist Agent"
+      
+      - alert: LowDriverAvailability
+        expr: |
+          maps_driver_availability < 5
+        for: 10m
+        labels:
+          severity: warning
+          component: matchmaker
+        annotations:
+          summary: "Low driver availability in {{ $labels.city }}, {{ $labels.state }}"
+          description: |
+            Only {{ $value }} drivers available in {{ $labels.neighborhood }}, {{ $labels.city }}.
+            This may cause increased wait times.
+          action: "Broadcast driver recruitment message or adjust pricing"
+      
+      - alert: HighWaitTime
+        expr: |
+          maps_average_wait_time_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+          component: matchmaker
+        annotations:
+          summary: "High wait time in {{ $labels.city }}, {{ $labels.state }}"
+          description: |
+            Average wait time is {{ $value | humanizeDuration }} in {{ $labels.neighborhood }}, {{ $labels.city }}.
+            This exceeds the 5-minute threshold.
+          action: "Increase driver availability or adjust matching algorithm"
+      
+      - alert: NegativeDriverInflow
+        expr: |
+          maps_city_inflow_drivers{direction="in"} < 0
+          OR
+          (maps_city_inflow_drivers{direction="out"} - maps_city_inflow_drivers{direction="in"}) > 10
+        for: 15m
+        labels:
+          severity: warning
+          component: strategist
+        annotations:
+          summary: "Driver exodus detected in {{ $labels.city }}, {{ $labels.state }}"
+          description: |
+            More drivers are leaving {{ $labels.city }} than entering.
+            Net outflow: {{ $value }} drivers
+          action: "Trigger driver incentives or surge pricing to attract drivers back"
+      
+      - alert: RushHourTrafficSpike
+        expr: |
+          (
+            sum(rate(maps_ride_booking_timestamp_bucket{le="8.0"}[5m])) by (city, state)
+            /
+            sum(rate(maps_ride_booking_timestamp_bucket{le="7.0"}[5m])) by (city, state)
+          ) > 2.0
+        for: 5m
+        labels:
+          severity: info
+          component: strategist
+        annotations:
+          summary: "Rush hour traffic spike in {{ $labels.city }}, {{ $labels.state }}"
+          description: |
+            Morning rush hour detected in {{ $labels.city }}.
+            Booking rate increased by {{ $value | humanizePercentage }}.
+          action: "Pre-emptively increase driver availability and adjust pricing"
+      
+      - alert: EveningRushHourTrafficSpike
+        expr: |
+          (
+            sum(rate(maps_ride_booking_timestamp_bucket{le="18.0"}[5m])) by (city, state)
+            /
+            sum(rate(maps_ride_booking_timestamp_bucket{le="17.0"}[5m])) by (city, state)
+          ) > 2.0
+        for: 5m
+        labels:
+          severity: info
+          component: strategist
+        annotations:
+          summary: "Evening rush hour traffic spike in {{ $labels.city }}, {{ $labels.state }}"
+          description: |
+            Evening rush hour detected in {{ $labels.city }}.
+            Booking rate increased by {{ $value | humanizePercentage }}.
+          action: "Pre-emptively increase driver availability and adjust pricing"
+
+  - name: navigate_geographic_health
+    interval: 1m
+    rules:
+      - alert: CityRideDensityCritical
+        expr: |
+          maps_ride_density > 100
+        for: 5m
+        labels:
+          severity: critical
+          component: matchmaker
+        annotations:
+          summary: "Critical ride density in {{ $labels.city }}, {{ $labels.state }}"
+          description: |
+            Ride density exceeds 100 rides/km² in {{ $labels.neighborhood }}, {{ $labels.city }}.
+            Current density: {{ $value }} rides/km²
+          action: "Scale up matchmaker instances or implement load balancing"
+      
+      - alert: StateWideTrafficAnomaly
+        expr: |
+          (
+            sum(rate(maps_ride_requests_total{status="BOOKED"}[10m])) by (state)
+            /
+            sum(rate(maps_ride_requests_total{status="BOOKED"}[10m] offset 1h)) by (state)
+          ) > 2.0
+        for: 10m
+        labels:
+          severity: warning
+          component: strategist
+        annotations:
+          summary: "State-wide traffic anomaly in {{ $labels.state }}"
+          description: |
+            State-wide ride requests increased by {{ $value | humanizePercentage }} compared to 1 hour ago.
+            This may indicate a major event or system issue.
+          action: "Investigate root cause and scale infrastructure if needed"

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navigate Support Portal</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- OTP Login Screen -->
+    <div id="login-screen" class="screen active">
+      <div class="login-container">
+        <div class="logo">🎫 Navigate Support</div>
+        <h1>Customer Support Portal</h1>
+        <p class="subtitle">Authenticate with customer's Navigate app OTP</p>
+        
+        <div class="login-form">
+          <div class="form-group">
+            <label>Customer ID / Phone</label>
+            <input type="text" id="customer-identifier" placeholder="Enter customer ID or phone number">
+          </div>
+          
+          <button id="request-otp-btn" class="btn-primary">Request OTP</button>
+          
+          <div id="otp-section" class="hidden">
+            <div class="info-box">
+              <strong>✓ OTP sent to customer's Navigate app</strong>
+              <p>Ask the customer to share the 6-digit code</p>
+            </div>
+            
+            <div class="form-group">
+              <label>Enter OTP</label>
+              <input type="text" id="otp-input" placeholder="000000" maxlength="6">
+            </div>
+            
+            <button id="verify-otp-btn" class="btn-primary">Verify & Login</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Dashboard Screen -->
+    <div id="dashboard-screen" class="screen">
+      <div class="dashboard-header">
+        <div class="header-left">
+          <h2 id="customer-name">Loading...</h2>
+          <span id="customer-id" class="customer-id-badge"></span>
+        </div>
+        <div class="header-right">
+          <span id="session-timer" class="session-timer">29:59</span>
+          <button id="logout-btn" class="btn-secondary">End Session</button>
+        </div>
+      </div>
+
+      <div class="dashboard-content">
+        <!-- Customer Overview -->
+        <div class="section">
+          <h3>Customer Overview</h3>
+          <div class="info-grid">
+            <div class="info-card">
+              <div class="info-label">Phone</div>
+              <div class="info-value" id="customer-phone">Loading...</div>
+            </div>
+            <div class="info-card">
+              <div class="info-label">Email</div>
+              <div class="info-value" id="customer-email">Loading...</div>
+            </div>
+            <div class="info-card">
+              <div class="info-label">Wallet Balance</div>
+              <div class="info-value" id="wallet-balance">Loading...</div>
+            </div>
+            <div class="info-card">
+              <div class="info-label">Gold Premium</div>
+              <div class="info-value" id="gold-status">Loading...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Rides -->
+        <div class="section">
+          <h3>Recent Rides (Last 30 Days)</h3>
+          <div id="rides-list" class="rides-list">
+            <div class="loading">Loading rides...</div>
+          </div>
+        </div>
+
+        <!-- Transactions -->
+        <div class="section">
+          <h3>Recent Transactions</h3>
+          <div id="transactions-list" class="transactions-list">
+            <div class="loading">Loading transactions...</div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="section">
+          <h3>Support Actions</h3>
+          <div class="action-buttons">
+            <button id="submit-refund-btn" class="btn-action">Submit Refund Request</button>
+            <button id="add-note-btn" class="btn-action">Add Internal Note</button>
+            <button id="view-gold-btn" class="btn-action">View Gold Premium</button>
+            <button id="view-delegations-btn" class="btn-action">View Vehicle Delegations</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Refund Request Modal -->
+    <div id="refund-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Submit Refund Request</h3>
+          <button class="modal-close" onclick="closeRefundModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Ride ID (if applicable)</label>
+            <input type="text" id="refund-ride-id" placeholder="Optional">
+          </div>
+          <div class="form-group">
+            <label>Refund Amount (₹)</label>
+            <input type="number" id="refund-amount" placeholder="0.00" step="0.01">
+            <div class="amount-info" id="amount-info"></div>
+          </div>
+          <div class="form-group">
+            <label>Refund Type</label>
+            <select id="refund-type">
+              <option value="RIDE_CANCELLATION">Ride Cancellation</option>
+              <option value="OVERCHARGE">Overcharge</option>
+              <option value="SERVICE_ISSUE">Service Issue</option>
+              <option value="PAYMENT_ERROR">Payment Error</option>
+              <option value="GOLD_PREMIUM">Gold Premium Issue</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Detailed Reason</label>
+            <textarea id="refund-reason" rows="4" placeholder="Provide detailed reason for refund"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Evidence (JSON)</label>
+            <textarea id="refund-evidence" rows="3" placeholder='{"screenshot_url": "...", "details": "..."}'></textarea>
+          </div>
+          <button id="submit-refund-confirm" class="btn-primary">Submit Refund Request</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

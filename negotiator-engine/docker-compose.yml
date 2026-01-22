@@ -1,0 +1,77 @@
+services:
+  nexus-redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    networks:
+      - nexus-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  nexus-db:
+    image: postgres:16-alpine
+    container_name: nexus-db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=nexus
+    volumes:
+      - nexus-db-data:/var/lib/postgresql/data
+      - ./app/core/init_db.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    networks:
+      - nexus-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:4
+    container_name: nexus-adminer
+    depends_on:
+      nexus-db:
+        condition: service_healthy
+    ports:
+      - "8086:8080"
+    networks:
+      - nexus-net
+    restart: unless-stopped
+
+  negotiator-engine:
+    build: .
+    container_name: negotiator-engine
+    environment:
+      - ENV=dev
+      - REDIS_URL=redis://nexus-redis:6379/0
+      - DB_URL=postgresql://postgres:postgres@nexus-db:5432/nexus
+      - SHADOW_DB_URL=postgresql://postgres:postgres@nexus-db:5432/nexus_shadow
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      - AGENT_TIMEOUT_MS=500
+      - MAX_RETRIES=3
+    ports:
+      - "8006:8000"
+    depends_on:
+      nexus-redis:
+        condition: service_healthy
+      nexus-db:
+        condition: service_healthy
+    networks:
+      - nexus-net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+networks:
+  nexus-net:
+
+volumes:
+  nexus-db-data:

@@ -1,0 +1,954 @@
+# UNIFIED TITANIUM DOCKER COMPOSE
+# Bridges all services into a single network for zero-latency inter-service communication
+# Optimized for high-peak traffic with connection pooling and health checks
+
+services:
+  # ============================================================================
+  # CORE INFRASTRUCTURE - Shared across all services
+  # ============================================================================
+  
+  titanium-redis:
+    image: redis:7-alpine
+    container_name: titanium-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    command: >
+      redis-server 
+      --maxmemory 2gb 
+      --maxmemory-policy allkeys-lru 
+      --appendonly yes
+      --tcp-keepalive 300
+      --timeout 0
+      --tcp-backlog 511
+      --requirepass ${REDIS_PASSWORD:-gateway_psk_2024!secure}
+    volumes:
+      - titanium_redis_data:/data
+    networks:
+      titanium-network:
+        aliases:
+          - shared-redis
+          - Maps-redis
+          - navigate-redis
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '1.0'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-gateway_psk_2024!secure}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+  titanium-postgres:
+    image: postgis/postgis:16-3.4
+    container_name: titanium-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin_password}
+      POSTGRES_DB: navigate_platform
+      # Connection pooling settings
+      POSTGRES_MAX_CONNECTIONS: 200
+      POSTGRES_SHARED_BUFFERS: 256MB
+    ports:
+      - "5432:5432"
+    volumes:
+      - titanium_postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/init_unified_db.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    networks:
+      titanium-network:
+        aliases:
+          - shared-postgres
+          - postgres
+    deploy:
+      resources:
+        limits:
+          cpus: '4.0'
+          memory: 4G
+        reservations:
+          cpus: '2.0'
+          memory: 2G
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin} -d navigate_platform"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 45s
+
+  # ============================================================================
+  # NEGOTIATOR ENGINE - Core bidding/auction service
+  # ============================================================================
+  
+  negotiator-engine:
+    build: ./negotiator-engine
+    container_name: negotiator-engine
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-gateway_psk_2024!secure}@titanium-redis:6379/0
+      - DB_URL=postgresql+asyncpg://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin_password}@titanium-postgres:5432/navigate_platform
+      - SHADOW_DB_URL=postgresql+asyncpg://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin_password}@titanium-postgres:5432/navigate_shadow
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - ENV=${TITANIUM_ENV:-dev}
+      - MAPS_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      - AGENT_TIMEOUT_MS=500
+      - MAX_RETRIES=3
+      # Connection pool settings
+      - DB_POOL_SIZE=20
+      - DB_MAX_OVERFLOW=10
+    ports:
+      - "8006:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      titanium-postgres:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+      replicas: 1
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # IDENTITY SERVICE - User authentication and profiles
+  # ============================================================================
+  
+  identity-service:
+    build: ./identity-service
+    container_name: identity-service
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-gateway_psk_2024!secure}@titanium-redis:6379/1
+      - IDENTITY_DB_URL=postgresql+asyncpg://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin_password}@titanium-postgres:5432/navigate_platform
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+    ports:
+      - "8030:8030"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      titanium-postgres:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8030/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # SUPPORT SERVICE - Customer support and ticketing
+  # ============================================================================
+  
+  support-service:
+    build: ./support-service
+    container_name: support-service
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-gateway_psk_2024!secure}@titanium-redis:6379/2
+      - DB_URL=postgresql+asyncpg://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin_password}@titanium-postgres:5432/navigate_platform
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - SUPPORT_ENCRYPTION_KEY=${SUPPORT_ENCRYPTION_KEY:-default_encryption_key_change_in_prod}
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      # Panopticon service monitoring URLs
+      - PANOPTICON_IDENTITY_URL=http://identity-service:8030
+      - PANOPTICON_TREASURER_URL=http://treasurer:8000
+      - PANOPTICON_NEGOTIATOR_URL=http://negotiator-engine:8000
+      - PANOPTICON_COMMS_URL=http://communications-service:8040
+    ports:
+      - "8020:8020"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      titanium-postgres:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8020/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # ARCHITECT ENGINE - AI orchestration and God Mode
+  # High-priority service for peak-time decision making
+  # ============================================================================
+  
+  architect-engine:
+    build: ./architect-engine
+    container_name: architect-engine
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-gateway_psk_2024!secure}@titanium-redis:6379/3
+      - DB_URL=postgresql+asyncpg://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin_password}@titanium-postgres:5432/navigate_platform
+      - ZOHO_TAX_API=${ZOHO_TAX_API:-}
+      - ZOHO_OAUTH_TOKEN=${ZOHO_OAUTH_TOKEN:-}
+      - ARCHITECT_ADMIN4_KEY=${ARCHITECT_ADMIN4_KEY:-admin4_supreme_key}
+      - ARCHITECT_ADMIN4_CREDENTIALS=${ARCHITECT_ADMIN4_CREDENTIALS:-admin4_supreme_key}
+      - ARCHITECT_DURESS_TOKEN=${ARCHITECT_DURESS_TOKEN:-duress_emergency_token}
+      - SUGGESTION_PATCH_TARGET=app/services/suggestions_applied.py
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      # Inter-service URLs for orchestration
+      - NEGOTIATOR_URL=http://negotiator-engine:8000
+      - TREASURER_URL=http://treasurer:8000
+      - IDENTITY_URL=http://identity-service:8030
+      - SUPPORT_URL=http://support-service:8020
+    ports:
+      - "8080:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      titanium-postgres:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # MAPS-BACKEND AGENTS - Core business logic services
+  # ============================================================================
+
+  treasurer:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/treasurer/Dockerfile
+    container_name: treasurer
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - REDIS_DB=4
+      - SERVICE_NAME=treasurer
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin_password}@titanium-postgres:5432/navigate_platform
+      - ALLOW_DEV_AUTH_BYPASS=${ALLOW_DEV_AUTH_BYPASS:-false}
+      - TREASURER_CORS_ORIGINS=${CORS_ORIGINS:-*}
+      # Inter-service communication
+      - NEGOTIATOR_URL=http://negotiator-engine:8000
+      - IDENTITY_URL=http://identity-service:8030
+    ports:
+      - "8002:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      titanium-postgres:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  matchmaker:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/matchmaker/Dockerfile
+    container_name: matchmaker
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=matchmaker
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      # Inter-service communication
+      - TREASURER_URL=http://treasurer:8000
+      - NEGOTIATOR_URL=http://negotiator-engine:8000
+    ports:
+      - "8001:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  gateway:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/gateway/Dockerfile
+    container_name: gateway
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=gateway
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      - STORAGE_TYPE=MINIO
+      - STORAGE_ENDPOINT=http://minio:9000
+      - STORAGE_ACCESS_KEY=minioadmin
+      - STORAGE_SECRET_KEY=minioadmin
+      - STORAGE_BUCKET=navigate
+      - MINIO_SECURE=false
+      # All services accessible via unified network
+      - NEGOTIATOR_URL=http://negotiator-engine:8000
+      - TREASURER_URL=http://treasurer:8000
+      - IDENTITY_URL=http://identity-service:8030
+      - SUPPORT_URL=http://support-service:8020
+      - ARCHITECT_URL=http://architect-engine:8000
+    ports:
+      - "8007:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # SUPPORTING AGENTS
+  # ============================================================================
+
+  registration-passenger:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/registration-passenger/Dockerfile
+    container_name: registration-passenger
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=registration-passenger
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - IDENTITY_URL=http://identity-service:8030
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  registration-driver:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/registration-driver/Dockerfile
+    container_name: registration-driver
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=registration-driver
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - IDENTITY_URL=http://identity-service:8030
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  supervisor:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/supervisor/Dockerfile
+    container_name: supervisor
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=supervisor
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  archivist:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/archivist/Dockerfile
+    container_name: archivist
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=archivist
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - HISTORY_LOG_PATH=/data/ride_history.log
+    volumes:
+      - archivist_data:/data
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  subscription:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/subscription/Dockerfile
+    container_name: subscription
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=subscription
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - TREASURER_URL=http://treasurer:8000
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  reputation:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/reputation/Dockerfile
+    container_name: reputation
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=reputation
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  bid-calibration:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/bid-calibration/Dockerfile
+    container_name: bid-calibration
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=bid-calibration
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - NEGOTIATOR_URL=http://negotiator-engine:8000
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  cancellation:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/cancellation/Dockerfile
+    container_name: cancellation
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=cancellation
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - TREASURER_URL=http://treasurer:8000
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+
+  compliance-audit:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/compliance-audit/Dockerfile
+    container_name: compliance-audit
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=compliance-audit
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  offer-management:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/offer-management/Dockerfile
+    container_name: offer-management
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=offer-management
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    ports:
+      - "8003:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  promotions:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/promotions/Dockerfile
+    container_name: promotions
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=promotions
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - OFFER_MANAGEMENT_URL=http://offer-management:8000
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+
+  strategist:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/strategist/Dockerfile
+    container_name: strategist
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=strategist
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - HISTORY_LOG_PATH=/data/ride_history.log
+    volumes:
+      - archivist_data:/data:ro
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  monitoring:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/monitoring/Dockerfile
+    container_name: monitoring
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=monitoring
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - SUPERVISOR_URL=http://supervisor:8000
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      svp:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # SVP - System Vitality Protocol Agent
+  # Agentic monitoring with UI error capture and self-healing
+  # ============================================================================
+
+  svp:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/svp/Dockerfile
+    container_name: svp
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SVP_PORT=8050
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - WORKSPACE_ROOT=/workspace
+    ports:
+      - "8050:8050"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - .:/workspace:rw
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8050/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  incubator:
+    build:
+      context: ./Maps-backend
+      dockerfile: agents/incubator/Dockerfile
+    container_name: incubator
+    restart: unless-stopped
+    environment:
+      - REDIS_HOST=titanium-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=incubator
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    ports:
+      - "8005:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # OBJECT STORAGE
+  # ============================================================================
+
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio_data:/data
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    restart: unless-stopped
+
+  # ============================================================================
+  # COMMUNICATIONS SERVICE
+  # ============================================================================
+
+  communications-service:
+    build: ./communications-service
+    container_name: communications-service
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-gateway_psk_2024!secure}@titanium-redis:6379/5
+      - DB_URL=postgresql+asyncpg://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin_password}@titanium-postgres:5432/navigate_platform
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - COMMS_FERNET_KEY=${COMMS_FERNET_KEY:-ZmVybmV0X2Rldl9rZXlfMzJfYnl0ZXNfbG9uZw==}
+      - COMMS_PUBLIC_URL=${COMMS_PUBLIC_URL:-https://your-domain.com}
+      - MSG91_AUTHKEY=${MSG91_AUTHKEY:-}
+      - ENV=${TITANIUM_ENV:-dev}
+    ports:
+      - "8040:8040"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+      titanium-postgres:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8040/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  # ============================================================================
+  # ADMIN PANEL (React)
+  # ============================================================================
+
+  admin-panel:
+    build: ./admin-panel
+    container_name: admin-panel
+    restart: unless-stopped
+    environment:
+      - REACT_APP_API_BASE_URL=http://localhost:8000/api/v1
+      - REACT_APP_TREASURER_BASE_URL=http://localhost:8002
+      - REACT_APP_SUPPORT_SERVICE_BASE_URL=http://localhost:8020
+    ports:
+      - "3000:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks:
+      - titanium-network
+
+# ============================================================================
+# API GATEWAY - Dynamic routing with service discovery
+# ============================================================================
+
+  api-gateway:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.gateway
+    container_name: api-gateway
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-gateway_psk_2024!secure}@titanium-redis:6379/0
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-navigate_psk_dev}
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
+    ports:
+      - "8000:8000"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+# ============================================================================
+# CONFIG SERVER - Dynamic configuration for Flutter apps
+# ============================================================================
+
+  config-server:
+    build:
+      context: ./infrastructure
+      dockerfile: Dockerfile.config
+    container_name: config-server
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-gateway_psk_2024!secure}@titanium-redis:6379/0
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-navigate_psk_dev}
+      - ENV=${ENV:-development}
+    ports:
+      - "8099:8099"
+    depends_on:
+      titanium-redis:
+        condition: service_healthy
+    networks:
+      - titanium-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8099/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+# ============================================================================
+# VOLUMES
+# ============================================================================
+
+volumes:
+  titanium_redis_data:
+  titanium_postgres_data:
+  minio_data:
+  archivist_data:
+
+# ============================================================================
+# UNIFIED NETWORK - All services communicate here
+# ============================================================================
+
+networks:
+  titanium-network:
+    driver: bridge
+    name: titanium-network
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

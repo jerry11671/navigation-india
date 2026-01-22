@@ -1,0 +1,18 @@
+# Production - Admin Panel (React)
+FROM node:18-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production --no-audit --no-fund && \
+    npm cache clean --force
+COPY . .
+RUN npm run build && \
+    find build -name "*.map" -delete && \
+    find build -name "*.txt" -delete
+
+FROM nginx:alpine
+RUN rm -rf /usr/share/nginx/html/* && \
+    rm -rf /var/cache/apk/*
+COPY --from=builder /app/build /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 3002
+CMD ["nginx", "-g", "daemon off;"]

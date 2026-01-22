@@ -1,0 +1,162 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'navigate-monorepo'
+    environment: 'production'
+  
+  # Alerting configuration
+  alerting:
+    alertmanagers:
+      - static_configs:
+          - targets:
+              # - alertmanager:9093  # Uncomment when Alertmanager is deployed
+
+# Load alerting rules
+rule_files:
+  - 'alerts.yml'
+
+scrape_configs:
+  # Matchmaker Agent
+  - job_name: 'matchmaker'
+    static_configs:
+      - targets: ['matchmaker:8000']
+        labels:
+          agent: 'matchmaker'
+          service: 'matchmaking'
+
+  # Gateway Agent
+  - job_name: 'gateway'
+    static_configs:
+      - targets: ['gateway:8000']
+        labels:
+          agent: 'gateway'
+          service: 'gateway'
+
+  # Subscription Agent
+  - job_name: 'subscription'
+    static_configs:
+      - targets: ['subscription:8000']
+        labels:
+          agent: 'subscription'
+          service: 'subscription'
+
+  # Treasurer Agent
+  - job_name: 'treasurer'
+    static_configs:
+      - targets: ['treasurer:8000']
+        labels:
+          agent: 'treasurer'
+          service: 'payment'
+
+  # Cancellation Agent
+  - job_name: 'cancellation'
+    static_configs:
+      - targets: ['cancellation:8000']
+        labels:
+          agent: 'cancellation'
+          service: 'cancellation'
+
+  # Archivist Agent
+  - job_name: 'archivist'
+    static_configs:
+      - targets: ['archivist:8000']
+        labels:
+          agent: 'archivist'
+          service: 'archiving'
+
+  # Registration Passenger Agent
+  - job_name: 'registration-passenger'
+    static_configs:
+      - targets: ['registration-passenger:8000']
+        labels:
+          agent: 'registration-passenger'
+          service: 'registration'
+
+  # Registration Driver Agent
+  - job_name: 'registration-driver'
+    static_configs:
+      - targets: ['registration-driver:8000']
+        labels:
+          agent: 'registration-driver'
+          service: 'registration'
+
+  # Compliance Audit Agent
+  - job_name: 'compliance-audit'
+    static_configs:
+      - targets: ['compliance-audit:8000']
+        labels:
+          agent: 'compliance-audit'
+          service: 'compliance'
+
+  # Supervisor Agent
+  - job_name: 'supervisor'
+    static_configs:
+      - targets: ['supervisor:8000']
+        labels:
+          agent: 'supervisor'
+          service: 'monitoring'
+
+  # Strategist Agent
+  - job_name: 'strategist'
+    static_configs:
+      - targets: ['strategist:8000']
+        labels:
+          agent: 'strategist'
+          service: 'pricing'
+
+  # Offer Management Agent
+  - job_name: 'offer-management'
+    static_configs:
+      - targets: ['offer-management:8000']
+        labels:
+          agent: 'offer-management'
+          service: 'offers'
+
+  # Promotions Agent
+  - job_name: 'promotions'
+    static_configs:
+      - targets: ['promotions:8000']
+        labels:
+          agent: 'promotions'
+          service: 'promotions'
+
+  # Outbox Relay Agent
+  - job_name: 'outbox-relay'
+    static_configs:
+      - targets: ['outbox-relay:8000']
+        labels:
+          agent: 'outbox-relay'
+          service: 'outbox'
+
+  # Bid Calibration Agent
+  - job_name: 'bid-calibration'
+    static_configs:
+      - targets: ['bid-calibration:8000']
+        labels:
+          agent: 'bid-calibration'
+          service: 'pricing'
+
+  # Reputation Agent
+  - job_name: 'reputation'
+    static_configs:
+      - targets: ['reputation:8000']
+        labels:
+          agent: 'reputation'
+          service: 'gamification'
+
+  # Automation Testing Agent
+  - job_name: 'automation-testing'
+    static_configs:
+      - targets: ['automation-testing:8000']
+        labels:
+          agent: 'automation-testing'
+          service: 'testing'
+
+  # Monitoring Agent
+  - job_name: 'monitoring'
+    static_configs:
+      - targets: ['monitoring:8000']
+        labels:
+          agent: 'monitoring'
+          service: 'monitoring'

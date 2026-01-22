@@ -1,0 +1,36 @@
+services:
+  gateway:
+    env_file:
+      - .env.qa
+
+  registration-passenger:
+    env_file:
+      - .env.qa
+
+  registration-driver:
+    env_file:
+      - .env.qa
+
+  compliance-audit:
+    env_file:
+      - .env.qa
+
+  supervisor:
+    env_file:
+      - .env.qa
+
+  matchmaker:
+    env_file:
+      - .env.qa
+
+  archivist:
+    env_file:
+      - .env.qa
+
+  treasurer:
+    env_file:
+      - .env.qa
+
+  strategist:
+    env_file:
+      - .env.qa

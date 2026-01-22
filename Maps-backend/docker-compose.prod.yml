@@ -1,0 +1,36 @@
+services:
+  gateway:
+    env_file:
+      - .env.prod
+
+  registration-passenger:
+    env_file:
+      - .env.prod
+
+  registration-driver:
+    env_file:
+      - .env.prod
+
+  compliance-audit:
+    env_file:
+      - .env.prod
+
+  supervisor:
+    env_file:
+      - .env.prod
+
+  matchmaker:
+    env_file:
+      - .env.prod
+
+  archivist:
+    env_file:
+      - .env.prod
+
+  treasurer:
+    env_file:
+      - .env.prod
+
+  strategist:
+    env_file:
+      - .env.prod

@@ -1,0 +1,103 @@
+/**
+ * 120 FPS Performance Optimizations
+ * GPU acceleration and rendering optimizations
+ */
+
+/* Force GPU acceleration for all scrollable containers */
+.scroll-container-120fps {
+  transform: translateZ(0);
+  will-change: transform;
+  backface-visibility: hidden;
+  perspective: 1000px;
+  -webkit-overflow-scrolling: touch;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Optimize all transitions for 120 FPS */
+* {
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 0.15s;
+}
+
+/* Smooth scrolling with momentum */
+html {
+  scroll-behavior: smooth;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
+/* GPU-accelerated animations */
+@keyframes smoothFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Optimize repaints - isolate layers */
+.isolate-layer {
+  isolation: isolate;
+  contain: layout style paint;
+}
+
+/* Prevent layout thrashing */
+.prevent-layout-thrash {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
+/* Optimize images for 120 FPS */
+img, video {
+  image-rendering: -webkit-optimize-contrast;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* Smooth hover with GPU */
+.smooth-hover-120fps {
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateZ(0);
+}
+
+.smooth-hover-120fps:hover {
+  transform: translateZ(0) scale(1.02);
+}
+
+/* Optimize table rendering */
+table {
+  table-layout: fixed;
+  contain: layout style;
+}
+
+/* Reduce paint area */
+.reduce-paint {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+
+/* Optimize shadows for 120 FPS */
+.optimized-shadow {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+/* Disable animations on low-end devices */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Enable 120 FPS on high refresh rate displays */
+@media (min-resolution: 120dpi) {
+  * {
+    animation-timing-function: linear;
+  }
+}

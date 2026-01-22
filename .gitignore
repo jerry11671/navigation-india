@@ -1,0 +1,277 @@
+# ===========================
+# Navigate India Platform
+# Comprehensive .gitignore
+# ===========================
+
+# ===========================
+# SECRETS & ENVIRONMENT
+# ===========================
+.env
+.env.*
+*.env
+!.env.example
+.env.local
+.env.*.local
+*.key
+*.pem
+*.p12
+*.jks
+secrets/
+credentials/
+*.secret
+*_secret.yaml
+firebase-adminsdk-*.json
+
+# ===========================
+# FLUTTER & DART
+# ===========================
+# Build outputs
+**/build/
+**/android/app/build/
+**/ios/build/
+**/web/build/
+**/windows/build/
+**/linux/build/
+**/macos/build/
+
+# Flutter/Dart tool files
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+**/.flutter-plugins
+.flutter-plugins-dependencies
+**/.flutter-plugins-dependencies
+.packages
+**/.packages
+.pub-cache/
+**/.pub-cache/
+.pub/
+**/.pub/
+.metadata
+**/.metadata
+
+# Flutter generated files
+**/generated_plugin_registrant.dart
+**/generated_plugin_registrant.cc
+**/generated_plugin_registrant.h
+**/generated_plugins.cmake
+**/GeneratedPluginRegistrant.*
+
+# iOS
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/App.framework
+**/ios/ServiceDefinitions.json
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/.ios/
+
+# Android
+**/android/.gradle/
+**/android/captures/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+**/android/key.properties
+*.jks
+
+# macOS
+**/macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Windows
+**/windows/flutter/generated_plugin_registrant.cc
+**/windows/flutter/generated_plugin_registrant.h
+
+# Coverage
+coverage/
+**/coverage/
+
+# ===========================
+# PYTHON
+# ===========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+.eggs/
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytype/
+.pyre/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.hypothesis/
+
+# Alembic
+alembic.ini.local
+
+# ===========================
+# NODE.JS & NPM
+# ===========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.npm
+.eslintcache
+.node_repl_history
+*.tgz
+.yarn-integrity
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+
+# Vite
+dist/
+dist-ssr/
+*.local
+
+# ===========================
+# RUST (for FFI packages)
+# ===========================
+target/
+**/target/
+**/*.rs.bk
+# Keep only top-level Cargo.lock, ignore in subdirectories
+packages/**/Cargo.lock
+**/native/Cargo.lock
+
+# ===========================
+# IDE & EDITOR
+# ===========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.history/
+
+# ===========================
+# OS FILES
+# ===========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ===========================
+# LOGS & DATABASES
+# ===========================
+*.log
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+logs/
+*.log.*
+
+# ===========================
+# DOCKER
+# ===========================
+.dockerignore.local
+
+# ===========================
+# TEMPORARY FILES
+# ===========================
+tmp/
+temp/
+*.tmp
+*.temp
+*.cache
+.cache/
+
+# ===========================
+# BUILD ARTIFACTS
+# ===========================
+*.apk
+*.ipa
+*.aab
+*.dSYM.zip
+*.dSYM
+
+# ===========================
+# TESTING
+# ===========================
+.test/
+test_results/
+screenshots/
+*.test.log
+
+# ===========================
+# DOCUMENTATION (Generated)
+# ===========================
+doc/api/
+docs/_build/
+
+# ===========================
+# CERTIFICATES (Keep structure, ignore files)
+# ===========================
+*.crt
+*.cer
+*.der
+
+# ===========================
+# BACKUP FILES
+# ===========================
+*.bak
+*.backup
+*~
+
+# ===========================
+# PROJECT-SPECIFIC EXCLUSIONS
+# ===========================
+# Rust build artifacts in navigate_core
+packages/navigate_core/target/
+packages/navigate_kernel/native/target/
+
+# Flutter tooling
+flutter/
+.flutter-devtools/
+
+# Temporary uploads
+uploads/
+temp_uploads/
+
+# Generated documentation
+site/
+
+# Local development overrides
+docker-compose.override.yml
+docker-compose.local.yml
+
+# Monitoring data
+*.rrd

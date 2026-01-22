@@ -1,0 +1,746 @@
+# Load environment variables from .env file
+# Example: REPO_TYPE=REDIS, STORAGE_TYPE=LOCAL, PAYMENT_PROVIDER=RAZORPAY
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: navigate-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-data:/data
+      # ⚠️ COMMENT OUT custom configs to prevent conflicts
+      # - ./infra/redis.conf:/etc/redis/redis.conf:ro
+      # - ./infra/redis-entrypoint.sh:/usr/local/bin/redis-entrypoint.sh:ro
+    # ⚠️ DISABLE custom entrypoint
+    # entrypoint: ["/bin/sh", "/usr/local/bin/redis-entrypoint.sh"]
+    
+    # ✅ CORRECT: Set password directly in the command
+    command: redis-server --requirepass gateway_psk_2024!secure --appendonly yes
+    
+    networks:
+      Maps-network:
+        aliases:
+          - Maps-redis
+    environment:
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $REDIS_PASSWORD ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: navigate-postgres
+    ports:
+      - "5436:5432"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-navigate}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-navigate}
+      - POSTGRES_DB=${POSTGRES_DB:-navigate}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres-init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+      - ./infra/fare_migration_unified.sql:/docker-entrypoint-initdb.d/002-fare-migration.sql:ro
+      - ./infra/locked_credits.sql:/docker-entrypoint-initdb.d/003-locked-credits.sql:ro
+      - ./infra/growth_budget_and_payout_ledger.sql:/docker-entrypoint-initdb.d/004-growth-budget-and-payout-ledger.sql:ro
+    networks:
+      Maps-network:
+        aliases:
+          - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  identity-postgres:
+    image: postgres:16-alpine
+    container_name: navigate-identity-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=${IDENTITY_POSTGRES_USER:-navigate}
+      - POSTGRES_PASSWORD=${IDENTITY_POSTGRES_PASSWORD:-navigate}
+      - POSTGRES_DB=${IDENTITY_POSTGRES_DB:-navigate_identity}
+    volumes:
+      - identity-postgres-data:/var/lib/postgresql/data
+    networks:
+      Maps-network:
+        aliases:
+          - identity-postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  matchmaker:
+    build:
+      context: .
+      dockerfile: agents/matchmaker/Dockerfile
+    container_name: navigate-matchmaker
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=matchmaker
+      - LOG_LEVEL=INFO
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  archivist:
+    build:
+      context: .
+      dockerfile: agents/archivist/Dockerfile
+    container_name: navigate-archivist
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=archivist
+      - LOG_LEVEL=INFO
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - HISTORY_LOG_PATH=/data/ride_history.log
+    volumes:
+      - archivist-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  navigate-minio:
+    image: minio/minio:latest
+    container_name: navigate-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"  # API port
+      - "9001:9001"  # Console UI port
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio-data:/data
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: agents/gateway/Dockerfile
+    container_name: navigate-gateway
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      # ✅ CRITICAL: Must be 'default' to match standard Redis auth
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=gateway
+      - LOG_LEVEL=INFO
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      # - STORAGE_TYPE=LOCAL
+      - STORAGE_TYPE=MINIO
+      - STORAGE_ENDPOINT=http://navigate-minio:9000
+      - STORAGE_ACCESS_KEY=minioadmin
+      - STORAGE_SECRET_KEY=minioadmin
+      - STORAGE_BUCKET=navigate
+      - MINIO_SECURE=false
+    ports:
+      - "8080:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      navigate-minio:
+        condition: service_healthy
+      registration-passenger:
+        condition: service_started
+      registration-driver:
+        condition: service_started
+      matchmaker:
+        condition: service_started
+      treasurer:
+        condition: service_started
+      supervisor:
+        condition: service_started
+      subscription:
+        condition: service_healthy
+      reputation:
+        condition: service_healthy
+      promotions:
+        condition: service_started
+      offer-management:
+        condition: service_started
+      compliance-audit:
+        condition: service_started
+      bid-calibration:
+        condition: service_started
+      archivist:
+        condition: service_healthy
+      strategist:
+        condition: service_started
+      cancellation:
+        condition: service_started
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  treasurer:
+    build:
+      context: .
+      dockerfile: agents/treasurer/Dockerfile
+    container_name: navigate-treasurer
+    environment:
+      - REDIS_HOST=navigate-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - REDIS_DB=0
+      - REDIS_MAX_RETRIES=5
+      - REDIS_RETRY_DELAY=2
+      - REDIS_SOCKET_CONNECT_TIMEOUT=2
+      - REDIS_SOCKET_TIMEOUT=2
+      - SERVICE_NAME=treasurer
+      - LOG_LEVEL=INFO
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - NAVIGATE_JWT_SECRET=${NAVIGATE_JWT_SECRET:-default_jwt_secret_change_in_production}
+      - ALLOW_DEV_AUTH_BYPASS=${ALLOW_DEV_AUTH_BYPASS:-true}
+      - TREASURER_CORS_ORIGINS=${TREASURER_CORS_ORIGINS:-}
+      - TREASURER_MAX_RETRIES=4
+      - TREASURER_BASE_DELAY=1
+      - TREASURER_MAX_DELAY=8
+      - TREASURER_REDIS_ERROR_BACKOFF_SECONDS=2
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-navigate}:${POSTGRES_PASSWORD:-navigate}@postgres:5432/${POSTGRES_DB:-navigate}
+    ports:
+      - "8002:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).getcode())\" || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  supervisor:
+    build:
+      context: .
+      dockerfile: agents/supervisor/Dockerfile
+    container_name: navigate-supervisor
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=supervisor
+      - LOG_LEVEL=INFO
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+    depends_on:
+      redis:
+        condition: service_healthy
+      matchmaker:
+        condition: service_healthy
+      archivist:
+        condition: service_healthy
+      treasurer:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  strategist:
+    build:
+      context: .
+      dockerfile: agents/strategist/Dockerfile
+    container_name: navigate-strategist
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=strategist
+      - LOG_LEVEL=INFO
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - HISTORY_LOG_PATH=/data/ride_history.log
+    volumes:
+      - archivist-data:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      archivist:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  cancellation:
+    build:
+      context: .
+      dockerfile: agents/cancellation/Dockerfile
+    container_name: navigate-cancellation
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=cancellation
+      - LOG_LEVEL=INFO
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+    depends_on:
+      redis:
+        condition: service_healthy
+      matchmaker:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    restart: unless-stopped
+
+  registration-passenger:
+    build:
+      context: .
+      dockerfile: agents/registration-passenger/Dockerfile
+    container_name: navigate-registration-passenger
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=registration-passenger
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REPO_TYPE=${REPO_TYPE:-REDIS}
+      - STORAGE_TYPE=${STORAGE_TYPE:-LOCAL}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  registration-driver:
+    build:
+      context: .
+      dockerfile: agents/registration-driver/Dockerfile
+    container_name: navigate-registration-driver
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=registration-driver
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REPO_TYPE=${REPO_TYPE:-REDIS}
+      - STORAGE_TYPE=${STORAGE_TYPE:-LOCAL}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  compliance-audit:
+    build:
+      context: .
+      dockerfile: agents/compliance-audit/Dockerfile
+    container_name: navigate-compliance-audit
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=compliance-audit
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REPO_TYPE=${REPO_TYPE:-REDIS}
+      - STORAGE_TYPE=${STORAGE_TYPE:-LOCAL}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  offer-management:
+    build:
+      context: .
+      dockerfile: agents/offer-management/Dockerfile
+    container_name: navigate-offer-management
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=offer-management
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REPO_TYPE=${REPO_TYPE:-REDIS}
+      - STORAGE_TYPE=${STORAGE_TYPE:-LOCAL}
+    ports:
+      - "8003:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  promotions:
+    build:
+      context: .
+      dockerfile: agents/promotions/Dockerfile
+    container_name: navigate-promotions
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=promotions
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REPO_TYPE=${REPO_TYPE:-REDIS}
+      - OFFER_MANAGEMENT_URL=http://offer-management:8000
+    depends_on:
+      redis:
+        condition: service_healthy
+      offer-management:
+        condition: service_started
+    networks:
+      - Maps-network
+    restart: unless-stopped
+
+  subscription:
+    build:
+      context: .
+      dockerfile: agents/subscription/Dockerfile
+    container_name: navigate-subscription
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=subscription
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REPO_TYPE=${REPO_TYPE:-REDIS}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  bid-calibration:
+    build:
+      context: .
+      dockerfile: agents/bid-calibration/Dockerfile
+    container_name: navigate-bid-calibration
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=bid-calibration
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+    depends_on:
+      redis:
+        condition: service_healthy
+      matchmaker:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  reputation:
+    build:
+      context: .
+      dockerfile: agents/reputation/Dockerfile
+    container_name: navigate-reputation
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=reputation
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  automation-testing:
+    build:
+      context: .
+      dockerfile: agents/automation-testing/Dockerfile
+    container_name: navigate-automation-testing
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=automation-testing
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - GATEWAY_URL=http://gateway:8000
+      - MATCHMAKER_URL=http://matchmaker:8000
+      - REGISTRATION_PASSENGER_URL=http://registration-passenger:8000
+      - REGISTRATION_DRIVER_URL=http://registration-driver:8000
+      - BID_CALIBRATION_URL=http://bid-calibration:8000
+      - TREASURER_URL=http://treasurer:8000
+      - CANCELLATION_URL=http://cancellation:8000
+      - COMPLIANCE_AUDIT_URL=http://compliance-audit:8000
+      - ARCHIVIST_URL=http://archivist:8000
+      - SUPERVISOR_URL=http://supervisor:8000
+    depends_on:
+      redis:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+      matchmaker:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  monitoring:
+    build:
+      context: .
+      dockerfile: agents/monitoring/Dockerfile
+    container_name: navigate-monitoring
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=${REDIS_HOST:-Maps-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_USERNAME=
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-gateway_psk_2024!secure}
+      - SERVICE_NAME=monitoring
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NAVIGATE_PSK=${NAVIGATE_PSK:-default_psk_change_in_production}
+      - SUPERVISOR_URL=http://supervisor:8000
+    depends_on:
+      redis:
+        condition: service_healthy
+      supervisor:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  architect:
+    build:
+      context: ../architect-engine
+      dockerfile: Dockerfile
+    container_name: navigate-architect
+    environment:
+      - ZOHO_TAX_API=${ZOHO_TAX_API:-}
+      - ZOHO_OAUTH_TOKEN=${ZOHO_AUTH_TOKEN:-mock_zoho_token}
+      - ARCHITECT_ADMIN4_KEY=${ARCHITECT_ADMIN4_KEY:-admin4_supreme_key}
+      - ARCHITECT_ADMIN4_CREDENTIALS=${ARCHITECT_ADMIN4_CREDENTIALS:-admin4_supreme_key}
+      - ARCHITECT_DURESS_TOKEN=${ARCHITECT_DURESS_TOKEN:-duress_emergency_token}
+      - SUGGESTION_PATCH_TARGET=app/services/suggestions_applied.py
+    ports:
+      - "8004:8000"
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  incubator:
+    build:
+      context: .
+      dockerfile: agents/incubator/Dockerfile
+    container_name: navigate-incubator
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=incubator
+      - LOG_LEVEL=INFO
+    ports:
+      - "8005:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).getcode())\" || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  svp:
+    build:
+      context: .
+      dockerfile: agents/svp/Dockerfile
+    container_name: navigate-svp
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=Maps-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=gateway_psk_2024!secure
+      - SERVICE_NAME=svp
+      - LOG_LEVEL=INFO
+      - SVP_PORT=8050
+    ports:
+      - "8050:8050"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - Maps-network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=2).getcode())\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  postgres-data:
+  identity-postgres-data:
+  minio-data:
+  osrm-data:
+  invoice-ninja-data:
+    driver: local
+  archivist-data:
+    driver: local
+
+networks:
+  Maps-network:
+    driver: bridge

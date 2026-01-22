@@ -1,0 +1,134 @@
+services:
+  shared-redis:
+    image: redis:7-alpine
+    container_name: shared-redis-cluster
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --appendonly yes
+    volumes:
+      - shared_redis_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  shared-postgres:
+    image: postgres:16-alpine
+    container_name: shared-postgres-cluster
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin_password}
+      POSTGRES_DB: navigate_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - shared_postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/init_shared_db.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+        reservations:
+          cpus: '1.0'
+          memory: 2G
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d navigate_platform"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  negotiator-engine:
+    build: ./negotiator-engine
+    container_name: negotiator-engine
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://shared-redis:6379/0
+      - DB_URL=postgresql+asyncpg://admin:${POSTGRES_PASSWORD:-admin_password}@shared-postgres:5432/navigate_platform
+      - SHADOW_DB_URL=postgresql+asyncpg://admin:${POSTGRES_PASSWORD:-admin_password}@shared-postgres:5432/navigate_shadow
+    ports:
+      - "8006:8000"
+    depends_on:
+      shared-redis:
+        condition: service_healthy
+      shared-postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+      replicas: 2  # Start with 2, auto-scale to 20
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  identity-service:
+    build: ./identity-service
+    container_name: identity-service
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://shared-redis:6379/1
+      - IDENTITY_DB_URL=postgresql+asyncpg://admin:${POSTGRES_PASSWORD:-admin_password}@shared-postgres:5432/navigate_platform
+    ports:
+      - "8030:8030"
+    depends_on:
+      shared-redis:
+        condition: service_healthy
+      shared-postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 384M
+        reservations:
+          cpus: '0.15'
+          memory: 192M
+
+  support-service:
+    build: ./support-service
+    container_name: support-service
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://shared-redis:6379/2
+      - DB_URL=postgresql+asyncpg://admin:${POSTGRES_PASSWORD:-admin_password}@shared-postgres:5432/navigate_platform
+    ports:
+      - "8020:8020"
+    depends_on:
+      shared-redis:
+        condition: service_healthy
+      shared-postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 384M
+        reservations:
+          cpus: '0.15'
+          memory: 192M
+
+volumes:
+  shared_redis_data:
+  shared_postgres_data:
+
+networks:
+  default:
+    name: navigate_network

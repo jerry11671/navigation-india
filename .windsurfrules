@@ -1,0 +1,9 @@
+
+Always use flutter_riverpod for state management in Flutter.
+
+Prefer Dio over http for networking.
+
+Ensure all secrets are accessed via AppConfig.
+
+Never hardcode URLs.
+

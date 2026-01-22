@@ -1,0 +1,6 @@
+name: navigate_workspace
+
+packages:
+  - driver-ui
+  - customer-ui
+  - packages/**

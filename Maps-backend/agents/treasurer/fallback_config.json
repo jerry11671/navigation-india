@@ -1,0 +1,6 @@
+{
+  "auto": {"base": 30, "per_km": 15, "per_min": 1.5},
+  "jcb": {"hourly": 1200},
+  "mini_bus": {"base": 30, "per_km": 0, "per_min": 0},
+  "bus_ac": {"base": 30, "per_km": 0, "per_min": 0}
+}

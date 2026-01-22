@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+import os
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+
+def _chmod_x(path: Path) -> None:
+    try:
+        mode = path.stat().st_mode
+        path.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    except Exception:
+        pass
+
+
+def main(argv: list[str]) -> int:
+    bin_dir = Path(__file__).resolve().parent
+    internal_dir = bin_dir / "internal"
+    ps1 = internal_dir / "nexus-cmd.ps1"
+    sh = internal_dir / "nexus-cmd.sh"
+
+    args = argv[1:]
+
+    if os.name == "nt":
+        cmd = [
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(ps1),
+            *args,
+        ]
+        return subprocess.call(cmd)
+
+    _chmod_x(Path(__file__).resolve())
+    _chmod_x(sh)
+    cmd = [str(sh), *args]
+    return subprocess.call(cmd)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

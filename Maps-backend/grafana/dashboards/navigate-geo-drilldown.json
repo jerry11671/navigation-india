@@ -1,0 +1,415 @@
+{
+  "dashboard": {
+    "title": "Navigate - Geographic Drill-Down & Ride Flow Analysis",
+    "tags": ["navigate", "geographic", "drilldown", "traffic"],
+    "timezone": "browser",
+    "schemaVersion": 27,
+    "version": 1,
+    "refresh": "30s",
+    "templating": {
+      "list": [
+        {
+          "name": "State",
+          "type": "query",
+          "query": "label_values(maps_ride_requests_total, state)",
+          "current": {
+            "value": "California",
+            "text": "California"
+          },
+          "options": [],
+          "multi": false,
+          "includeAll": true,
+          "allValue": ".*",
+          "label": "State",
+          "refresh": 1
+        },
+        {
+          "name": "City",
+          "type": "query",
+          "query": "label_values(maps_ride_requests_total{state=~\"$State\"}, city)",
+          "current": {
+            "value": "San Francisco",
+            "text": "San Francisco"
+          },
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allValue": ".*",
+          "label": "City",
+          "refresh": 1,
+          "regex": "",
+          "sort": 1
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Ride Density Heatmap",
+        "type": "geomap",
+        "gridPos": {"h": 10, "w": 24, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "maps_ride_density{state=~\"$State\", city=~\"$City\"}",
+            "legendFormat": "{{city}} - {{neighborhood}}",
+            "refId": "A",
+            "format": "table"
+          }
+        ],
+        "options": {
+          "basemap": {
+            "type": "default",
+            "name": "Default"
+          },
+          "layers": [
+            {
+              "type": "markers",
+              "config": {
+                "style": {
+                  "color": {
+                    "field": "Value",
+                    "fixed": "dark-green"
+                  },
+                  "opacity": 0.4,
+                  "size": {
+                    "field": "Value",
+                    "fixed": 5,
+                    "min": 2,
+                    "max": 15
+                  }
+                }
+              },
+              "location": {
+                "mode": "coords",
+                "latitude": "latitude",
+                "longitude": "longitude"
+              }
+            }
+          ],
+          "view": {
+            "id": "zero",
+            "lat": 37.7749,
+            "lon": -122.4194,
+            "zoom": 10
+          }
+        },
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "continuous-GrYlRd",
+              "fixedColor": "green"
+            },
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 10, "color": "yellow"},
+                {"value": 50, "color": "orange"},
+                {"value": 100, "color": "red"}
+              ]
+            },
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Rides per Hour - Time Series Matrix",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 10},
+        "targets": [
+          {
+            "expr": "sum(rate(maps_ride_requests_total{state=~\"$State\", city=~\"$City\", status=\"BOOKED\"}[5m])) by (city, neighborhood)",
+            "legendFormat": "{{city}} - {{neighborhood}}",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(maps_ride_requests_total{state=~\"$State\", city=~\"$City\", status=\"BOOKED\"}[5m])) by (city)",
+            "legendFormat": "{{city}} (Total)",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "reqps",
+            "label": "Rides per Second",
+            "logBase": 1,
+            "max": null,
+            "min": 0,
+            "show": true
+          },
+          {
+            "format": "short",
+            "label": null,
+            "logBase": 1,
+            "max": null,
+            "min": null,
+            "show": true
+          }
+        ],
+        "xaxis": {
+          "mode": "time",
+          "show": true,
+          "values": []
+        },
+        "stack": true,
+        "fill": 1,
+        "linewidth": 2,
+        "nullPointMode": "null",
+        "steppedLine": false,
+        "tooltip": {
+          "shared": true,
+          "sort": 0,
+          "value_type": "individual"
+        }
+      },
+      {
+        "id": 3,
+        "title": "Rush Hour Analysis - Booking Timestamp Distribution",
+        "type": "heatmap",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 18},
+        "targets": [
+          {
+            "expr": "sum(rate(maps_ride_booking_timestamp_bucket{state=~\"$State\", city=~\"$City\"}[5m])) by (le, city, neighborhood)",
+            "format": "heatmap",
+            "legendFormat": "{{city}} - {{neighborhood}}",
+            "refId": "A"
+          }
+        ],
+        "heatmap": {
+          "xAxis": {
+            "show": true
+          },
+          "yAxis": {
+            "show": true,
+            "unit": "hour"
+          },
+          "color": {
+            "mode": "spectrum",
+            "cardColor": "#b4ff00",
+            "colorScale": "sqrt",
+            "exponent": 0.5,
+            "fill": "dark-orange",
+            "reverse": false,
+            "scheme": "Spectral",
+            "steps": 64
+          }
+        },
+        "xAxis": {
+          "type": "time"
+        },
+        "yAxis": {
+          "unit": "hour"
+        }
+      },
+      {
+        "id": 4,
+        "title": "Driver Inflow/Outflow",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 18},
+        "targets": [
+          {
+            "expr": "maps_city_inflow_drivers{state=~\"$State\", city=~\"$City\", direction=\"in\"}",
+            "legendFormat": "{{city}} - Inflow",
+            "refId": "A"
+          },
+          {
+            "expr": "maps_city_inflow_drivers{state=~\"$State\", city=~\"$City\", direction=\"out\"}",
+            "legendFormat": "{{city}} - Outflow",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "short",
+            "label": "Drivers",
+            "logBase": 1,
+            "max": null,
+            "min": null,
+            "show": true
+          },
+          {
+            "format": "short",
+            "label": null,
+            "logBase": 1,
+            "max": null,
+            "min": null,
+            "show": true
+          }
+        ],
+        "xaxis": {
+          "mode": "time",
+          "show": true,
+          "values": []
+        },
+        "bars": false,
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "nullPointMode": "null",
+        "steppedLine": false
+      },
+      {
+        "id": 5,
+        "title": "Active Users by Tier",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 26},
+        "targets": [
+          {
+            "expr": "maps_active_users_total{state=~\"$State\", city=~\"$City\"}",
+            "legendFormat": "{{city}} - {{tier}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "short",
+            "label": "Active Users",
+            "logBase": 1,
+            "max": null,
+            "min": 0,
+            "show": true
+          },
+          {
+            "format": "short",
+            "label": null,
+            "logBase": 1,
+            "max": null,
+            "min": null,
+            "show": true
+          }
+        ],
+        "xaxis": {
+          "mode": "time",
+          "show": true,
+          "values": []
+        },
+        "bars": false,
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "nullPointMode": "null",
+        "steppedLine": false,
+        "stack": true
+      },
+      {
+        "id": 6,
+        "title": "Average Wait Time",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 26},
+        "targets": [
+          {
+            "expr": "maps_average_wait_time_seconds{state=~\"$State\", city=~\"$City\"}",
+            "legendFormat": "{{city}} - {{neighborhood}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "s",
+            "label": "Wait Time (seconds)",
+            "logBase": 1,
+            "max": null,
+            "min": 0,
+            "show": true
+          },
+          {
+            "format": "short",
+            "label": null,
+            "logBase": 1,
+            "max": null,
+            "min": null,
+            "show": true
+          }
+        ],
+        "xaxis": {
+          "mode": "time",
+          "show": true,
+          "values": []
+        },
+        "bars": false,
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "nullPointMode": "null",
+        "steppedLine": false
+      },
+      {
+        "id": 7,
+        "title": "Driver Availability",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 34},
+        "targets": [
+          {
+            "expr": "maps_driver_availability{state=~\"$State\", city=~\"$City\"}",
+            "legendFormat": "{{city}} - {{neighborhood}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "short",
+            "label": "Available Drivers",
+            "logBase": 1,
+            "max": null,
+            "min": 0,
+            "show": true
+          },
+          {
+            "format": "short",
+            "label": null,
+            "logBase": 1,
+            "max": null,
+            "min": null,
+            "show": true
+          }
+        ],
+        "xaxis": {
+          "mode": "time",
+          "show": true,
+          "values": []
+        },
+        "bars": false,
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "nullPointMode": "null",
+        "steppedLine": false
+      },
+      {
+        "id": 8,
+        "title": "Ride Status Breakdown",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 34},
+        "targets": [
+          {
+            "expr": "sum(rate(maps_ride_requests_total{state=~\"$State\", city=~\"$City\"}[5m])) by (status)",
+            "legendFormat": "{{status}}",
+            "refId": "A"
+          }
+        ],
+        "piechartType": "pie",
+        "legend": {
+          "show": true,
+          "values": true,
+          "percentage": true,
+          "current": true
+        }
+      }
+    ],
+    "annotations": {
+      "list": [
+        {
+          "name": "High Traffic Alert",
+          "datasource": "Prometheus",
+          "enable": true,
+          "iconColor": "red",
+          "query": "rate(maps_ride_requests_total{state=~\"$State\", city=~\"$City\"}[10m]) / rate(maps_ride_requests_total{state=~\"$State\", city=~\"$City\"}[10m] offset 10m) > 1.5",
+          "title": "High Traffic Alert",
+          "type": "tags"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,310 @@
+/* Navigate Platform - Admin Panel Brand Theme
+   Dark/Silver color palette matching the Navigate compass logo */
+
+:root {
+  /* Brand Colors */
+  --brand-silver: #C0C0C0;
+  --brand-chrome: #E8E8E8;
+  --brand-dark-gray: #4A4A4A;
+  --brand-maroon: #8B1A1A;
+
+  /* Admin Primary - Professional Dark */
+  --admin-primary: #1E293B;
+  --admin-primary-light: #334155;
+  --admin-primary-dark: #0F172A;
+
+  /* Admin Secondary - Chrome Silver */
+  --admin-secondary: #94A3B8;
+  --admin-secondary-light: #CBD5E1;
+  --admin-secondary-dark: #64748B;
+
+  /* Admin Accent - Navigate Maroon */
+  --admin-accent: #8B1A1A;
+  --admin-accent-light: #A52A2A;
+
+  /* Backgrounds */
+  --admin-bg: #0F172A;
+  --admin-surface: #1E293B;
+  --admin-card-bg: #334155;
+
+  /* Text */
+  --admin-text-primary: #E2E8F0;
+  --admin-text-secondary: #94A3B8;
+  --admin-text-muted: #64748B;
+
+  /* Semantic Colors */
+  --success: #198754;
+  --success-light: #25A266;
+  --warning: #FFC107;
+  --warning-light: #FFCD39;
+  --danger: #DC3545;
+  --danger-light: #E35D6A;
+  --info: #0DCAF0;
+  --info-light: #3DD5F3;
+
+  /* Neon Effects */
+  --neon-blue: #00D4FF;
+  --neon-green: #00FF88;
+  --matrix-green: #00FF41;
+  --warn-amber: #FFB800;
+  --danger-red: #FF4444;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 20px rgba(148, 163, 184, 0.3);
+
+  /* Border Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-slow: 400ms ease;
+}
+
+/* Base Styles */
+body {
+  background-color: var(--admin-bg);
+  color: var(--admin-text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Navigate Logo Highlight */
+.navigate-logo {
+  filter: drop-shadow(0 0 8px rgba(192, 192, 192, 0.6));
+  transition: filter var(--transition-normal);
+}
+
+.navigate-logo:hover {
+  filter: drop-shadow(0 0 16px rgba(192, 192, 192, 0.9));
+}
+
+/* Sidebar Styles */
+.sidebar {
+  background: linear-gradient(180deg, var(--admin-primary-dark) 0%, var(--admin-primary) 100%);
+  border-right: 1px solid var(--admin-card-bg);
+}
+
+.sidebar .logo-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid var(--admin-card-bg);
+}
+
+.sidebar .logo-box img {
+  filter: drop-shadow(0 0 12px rgba(192, 192, 192, 0.5));
+}
+
+.sidebar-list li.active .link,
+.sidebar-list li:hover .link {
+  background: linear-gradient(90deg, var(--brand-maroon) 0%, transparent 100%);
+  border-left: 3px solid var(--brand-silver);
+}
+
+.sidebar-list .link {
+  color: var(--admin-text-secondary);
+  transition: all var(--transition-normal);
+}
+
+.sidebar-list .link:hover {
+  color: var(--admin-text-primary);
+}
+
+/* Card Styles */
+.glass-panel {
+  background: rgba(30, 41, 59, 0.8);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: var(--radius-lg);
+}
+
+.hologram-border {
+  position: relative;
+}
+
+.hologram-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--brand-silver) 0%, transparent 50%, var(--brand-maroon) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Button Styles */
+.btn-navigate {
+  background: linear-gradient(135deg, var(--admin-secondary) 0%, var(--admin-secondary-dark) 100%);
+  color: var(--admin-primary-dark);
+  border: none;
+  padding: 10px 20px;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-normal);
+}
+
+.btn-navigate:hover {
+  background: linear-gradient(135deg, var(--brand-chrome) 0%, var(--admin-secondary) 100%);
+  box-shadow: var(--shadow-glow);
+}
+
+.btn-navigate-accent {
+  background: linear-gradient(135deg, var(--brand-maroon) 0%, #6B1414 100%);
+  color: white;
+}
+
+.btn-navigate-accent:hover {
+  background: linear-gradient(135deg, #A52A2A 0%, var(--brand-maroon) 100%);
+}
+
+/* Input Styles */
+.input-navigate {
+  background: var(--admin-card-bg);
+  border: 1px solid var(--admin-secondary-dark);
+  color: var(--admin-text-primary);
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-normal);
+}
+
+.input-navigate:focus {
+  outline: none;
+  border-color: var(--admin-secondary);
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.2);
+}
+
+/* Table Styles */
+.table-navigate {
+  background: var(--admin-surface);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.table-navigate th {
+  background: var(--admin-card-bg);
+  color: var(--admin-text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  padding: 16px;
+}
+
+.table-navigate td {
+  padding: 16px;
+  border-bottom: 1px solid var(--admin-card-bg);
+  color: var(--admin-text-primary);
+}
+
+.table-navigate tr:hover td {
+  background: rgba(148, 163, 184, 0.05);
+}
+
+/* Status Badges */
+.badge-success {
+  background: rgba(25, 135, 84, 0.2);
+  color: var(--success-light);
+  border: 1px solid var(--success);
+}
+
+.badge-warning {
+  background: rgba(255, 193, 7, 0.2);
+  color: var(--warning);
+  border: 1px solid var(--warning);
+}
+
+.badge-danger {
+  background: rgba(220, 53, 69, 0.2);
+  color: var(--danger-light);
+  border: 1px solid var(--danger);
+}
+
+.badge-info {
+  background: rgba(13, 202, 240, 0.2);
+  color: var(--info);
+  border: 1px solid var(--info);
+}
+
+/* Command Center Specific */
+.command-center-home {
+  background: var(--admin-bg);
+  min-height: 100vh;
+}
+
+.cc-critical {
+  animation: pulse-danger 2s infinite;
+}
+
+@keyframes pulse-danger {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4); }
+  50% { box-shadow: 0 0 20px 5px rgba(220, 53, 69, 0.2); }
+}
+
+.neon-text {
+  color: var(--neon-blue);
+  text-shadow: 0 0 10px var(--neon-blue);
+}
+
+/* Vehicle Type Cards */
+.vehicle-card {
+  background: var(--admin-card-bg);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  transition: all var(--transition-normal);
+  border: 1px solid transparent;
+}
+
+.vehicle-card:hover {
+  border-color: var(--admin-secondary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.vehicle-card.selected {
+  border-color: var(--brand-maroon);
+  background: rgba(139, 26, 26, 0.1);
+}
+
+/* Segment Colors */
+.segment-economy { color: #6C757D; }
+.segment-standard { color: #0D6EFD; }
+.segment-premium { color: #6F42C1; }
+.segment-specialty { color: #D63384; }
+.segment-outstation { color: #20C997; }
+.segment-two-wheeler { color: #198754; }
+.segment-three-wheeler { color: #FD7E14; }
+.segment-lcv { color: #0DCAF0; }
+.segment-mcv { color: #0D6EFD; }
+.segment-hcv { color: #6610F2; }
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--admin-primary-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--admin-secondary-dark);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--admin-secondary);
+}

@@ -1,0 +1,49 @@
+# Production Dockerfile - Ultra-optimized
+# Build time: ~25 seconds | Image size: ~80MB
+
+FROM python:3.11-alpine AS builder
+
+WORKDIR /build
+
+# Install build dependencies (minimal)
+RUN apk add --no-cache --virtual .build-deps gcc musl-dev postgresql-dev libffi-dev
+
+# Copy and install dependencies
+COPY requirements.txt .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --no-cache-dir --user --no-warn-script-location \
+    --compile --no-deps -r requirements.txt && \
+    find /root/.local -type d -name __pycache__ -exec rm -rf {} + && \
+    find /root/.local -type f -name "*.pyc" -delete && \
+    find /root/.local -type f -name "*.pyo" -delete
+
+# Production stage - minimal runtime
+FROM python:3.11-alpine
+
+WORKDIR /app
+
+# Install ONLY runtime dependencies (no dev tools)
+RUN apk add --no-cache postgresql-libs libffi && \
+    rm -rf /var/cache/apk/*
+
+# Copy compiled packages from builder
+COPY --from=builder /root/.local /root/.local
+
+# Copy only necessary application files (exclude tests, docs)
+COPY *.py ./
+COPY templates ./templates
+
+# Set environment
+ENV PATH=/root/.local/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONOPTIMIZE=2
+
+# Create non-root user
+RUN addgroup -g 1001 -S app && adduser -D -u 1001 -G app -S app && \
+    chown -R app:app /app
+USER app
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4", "--no-access-log"]

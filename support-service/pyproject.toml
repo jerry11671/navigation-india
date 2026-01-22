@@ -1,0 +1,25 @@
+[tool.poetry]
+name = "support-service"
+version = "0.1.0"
+description = "Maps Support Service"
+authors = ["Maps Enterprise"]
+packages = [{ include = "app" }]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.109.0"
+uvicorn = {extras = ["standard"], version = "^0.27.0"}
+sqlalchemy = "^2.0.25"
+alembic = "^1.13.1"
+asyncpg = "^0.29.0"
+redis = "^5.0.1"
+cryptography = "^42.0.2"
+pydantic = {extras = ["email"], version = "^2.5.3"}
+pydantic-settings = "^2.1.0"
+httpx = "^0.26.0"
+email-validator = "^2.1.0"
+pyjwt = "^2.8.0"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

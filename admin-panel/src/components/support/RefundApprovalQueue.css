@@ -1,0 +1,385 @@
+.refund-approval-container {
+  padding: 24px;
+  background: #FFFFFF;
+  min-height: 100vh;
+}
+
+.refund-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.refund-header h2 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1F2937;
+  margin: 0;
+}
+
+.admin-level-badge {
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.refund-filters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.refund-filters button {
+  padding: 10px 20px;
+  border: 2px solid #E5E7EB;
+  background: white;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+  color: #6B7280;
+}
+
+.refund-filters button:hover {
+  border-color: #3B82F6;
+  color: #3B82F6;
+}
+
+.refund-filters button.active {
+  background: #3B82F6;
+  color: white;
+  border-color: #3B82F6;
+}
+
+.refund-legend {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 20px;
+  padding: 12px;
+  background: #F3F4F6;
+  border-radius: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #6B7280;
+}
+
+.color-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.loading {
+  text-align: center;
+  padding: 60px;
+  font-size: 16px;
+  color: #6B7280;
+}
+
+.refund-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 20px;
+}
+
+.refund-card {
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.2s;
+}
+
+.refund-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.refund-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.refund-id {
+  font-weight: 600;
+  color: #6B7280;
+  font-size: 14px;
+}
+
+.refund-amount {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.refund-card-body {
+  margin-bottom: 16px;
+}
+
+.refund-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.refund-row .label {
+  color: #6B7280;
+  font-weight: 500;
+}
+
+.refund-row .value {
+  color: #1F2937;
+  font-weight: 600;
+}
+
+.level-badge {
+  background: #F3F4F6;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-badge.pending {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.status-badge.approved {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.status-badge.rejected {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.status-badge.auto_approved {
+  background: #DBEAFE;
+  color: #1E40AF;
+}
+
+.refund-reason {
+  background: #F9FAFB;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1F2937;
+}
+
+.refund-reason strong {
+  color: #6B7280;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.refund-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.refund-actions button {
+  flex: 1;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+}
+
+.btn-view {
+  background: #F3F4F6;
+  color: #1F2937;
+}
+
+.btn-view:hover {
+  background: #E5E7EB;
+}
+
+.btn-approve {
+  background: #10B981;
+  color: white;
+}
+
+.btn-approve:hover {
+  background: #059669;
+}
+
+.btn-approve:disabled {
+  background: #D1FAE5;
+  cursor: not-allowed;
+}
+
+.btn-reject {
+  background: #EF4444;
+  color: white;
+}
+
+.btn-reject:hover {
+  background: #DC2626;
+}
+
+.btn-reject:disabled {
+  background: #FEE2E2;
+  cursor: not-allowed;
+}
+
+.permission-warning {
+  text-align: center;
+  padding: 10px;
+  background: #FEF3C7;
+  color: #92400E;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.refund-result {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.refund-result.approved {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.refund-result.rejected {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1F2937;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 32px;
+  color: #6B7280;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.modal-close:hover {
+  background: #F3F4F6;
+  color: #1F2937;
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.detail-row {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #F3F4F6;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-row strong {
+  display: block;
+  color: #6B7280;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detail-row pre {
+  background: #F9FAFB;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.fraud-alert {
+  background: #FEF3C7;
+  padding: 16px;
+  border-radius: 8px;
+  border-left: 4px solid #F59E0B;
+}
+
+.fraud-alert strong {
+  color: #92400E;
+}

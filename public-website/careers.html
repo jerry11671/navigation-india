@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Careers - Navigate</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <div class="logo">
+                    <img src="images/navigate-logo-full.png" alt="Navigate" height="40" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                    <span style="display:none;">🚗 Navigate</span>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="index.html#features">Features</a></li>
+                    <li><a href="index.html#services">Services</a></li>
+                    <li><a href="careers.html" class="active">Careers</a></li>
+                </ul>
+                <a href="index.html#download" class="cta-button">Download App</a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="careers-hero">
+        <div class="container">
+            <h1>Join the Navigate Team</h1>
+            <p>Build the future of mobility in India</p>
+        </div>
+    </section>
+
+    <section class="careers-content">
+        <div class="container">
+            <div class="careers-intro">
+                <h2>Why Work at Navigate?</h2>
+                <div class="benefits-grid">
+                    <div class="benefit-card">
+                        <div class="benefit-icon">🚀</div>
+                        <h3>Innovation</h3>
+                        <p>Work on cutting-edge technology solving real problems for millions</p>
+                    </div>
+                    <div class="benefit-card">
+                        <div class="benefit-icon">💰</div>
+                        <h3>Competitive Pay</h3>
+                        <p>Industry-leading compensation and benefits package</p>
+                    </div>
+                    <div class="benefit-card">
+                        <div class="benefit-icon">🌱</div>
+                        <h3>Growth</h3>
+                        <p>Learn from the best and grow your career exponentially</p>
+                    </div>
+                    <div class="benefit-card">
+                        <div class="benefit-icon">🏖️</div>
+                        <h3>Work-Life Balance</h3>
+                        <p>Flexible hours, remote work options, and generous leave policy</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="job-listings">
+                <h2>Open Positions</h2>
+                
+                <div class="job-card">
+                    <div class="job-header">
+                        <h3>Senior Backend Engineer</h3>
+                        <span class="job-location">📍 Bangalore | Remote</span>
+                    </div>
+                    <p class="job-description">Build scalable microservices for our ride-hailing platform. Work with Python, FastAPI, PostgreSQL, and Redis.</p>
+                    <div class="job-footer">
+                        <span class="job-type">Full-time</span>
+                        <span class="job-experience">5+ years</span>
+                        <button class="apply-btn" onclick="openApplicationForm('Senior Backend Engineer')">Apply Now</button>
+                    </div>
+                </div>
+
+                <div class="job-card">
+                    <div class="job-header">
+                        <h3>Flutter Mobile Developer</h3>
+                        <span class="job-location">📍 Bangalore | Hybrid</span>
+                    </div>
+                    <p class="job-description">Create beautiful, performant mobile apps for riders and drivers. Experience with Flutter, Riverpod, and Dio required.</p>
+                    <div class="job-footer">
+                        <span class="job-type">Full-time</span>
+                        <span class="job-experience">3+ years</span>
+                        <button class="apply-btn" onclick="openApplicationForm('Flutter Mobile Developer')">Apply Now</button>
+                    </div>
+                </div>
+
+                <div class="job-card">
+                    <div class="job-header">
+                        <h3>Data Scientist - Pricing</h3>
+                        <span class="job-location">📍 Bangalore | On-site</span>
+                    </div>
+                    <p class="job-description">Build ML models for dynamic pricing, demand forecasting, and driver matching. Python, TensorFlow, and statistics expertise required.</p>
+                    <div class="job-footer">
+                        <span class="job-type">Full-time</span>
+                        <span class="job-experience">4+ years</span>
+                        <button class="apply-btn" onclick="openApplicationForm('Data Scientist - Pricing')">Apply Now</button>
+                    </div>
+                </div>
+
+                <div class="job-card">
+                    <div class="job-header">
+                        <h3>Product Manager - Growth</h3>
+                        <span class="job-location">📍 Bangalore | On-site</span>
+                    </div>
+                    <p class="job-description">Drive product strategy and growth initiatives. Experience in ride-hailing or marketplace products preferred.</p>
+                    <div class="job-footer">
+                        <span class="job-type">Full-time</span>
+                        <span class="job-experience">6+ years</span>
+                        <button class="apply-btn" onclick="openApplicationForm('Product Manager - Growth')">Apply Now</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Application Form Modal -->
+    <div id="applicationModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeApplicationForm()">&times;</span>
+            <h2>Apply for <span id="jobTitle"></span></h2>
+            
+            <form id="applicationForm" onsubmit="submitApplication(event)">
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" name="fullName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Phone Number *</label>
+                    <input type="tel" name="phone" required pattern="[0-9]{10}">
+                </div>
+                
+                <div class="form-group">
+                    <label>Years of Experience *</label>
+                    <input type="number" name="experience" required min="0" max="50">
+                </div>
+                
+                <div class="form-group">
+                    <label>Current Company</label>
+                    <input type="text" name="currentCompany">
+                </div>
+                
+                <div class="form-group">
+                    <label>LinkedIn Profile</label>
+                    <input type="url" name="linkedin" placeholder="https://linkedin.com/in/yourprofile">
+                </div>
+                
+                <div class="form-group">
+                    <label>Resume/CV * (PDF, max 5MB)</label>
+                    <input type="file" name="resume" accept=".pdf" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Cover Letter</label>
+                    <textarea name="coverLetter" rows="6" placeholder="Tell us why you're a great fit for this role..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="consent" required>
+                        I consent to Navigate storing and processing my application data
+                    </label>
+                </div>
+                
+                <button type="submit" class="submit-btn">Submit Application</button>
+            </form>
+            
+            <div id="successMessage" style="display: none;">
+                <h3>✅ Application Submitted!</h3>
+                <p>Thank you for applying. We'll review your application and get back to you within 5-7 business days.</p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>Navigate</h3>
+                    <p>Smart mobility solutions for modern India.</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Company</h3>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="careers.html">Careers</a></li>
+                        <li><a href="terms-and-conditions.html">Terms</a></li>
+                        <li><a href="privacy-policy.html">Privacy</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Navigate. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let currentJob = '';
+        
+        function openApplicationForm(jobTitle) {
+            currentJob = jobTitle;
+            document.getElementById('jobTitle').textContent = jobTitle;
+            document.getElementById('applicationModal').style.display = 'block';
+            document.getElementById('applicationForm').style.display = 'block';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+        
+        function closeApplicationForm() {
+            document.getElementById('applicationModal').style.display = 'none';
+            document.getElementById('applicationForm').reset();
+        }
+        
+        async function submitApplication(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const data = {
+                job_title: currentJob,
+                full_name: formData.get('fullName'),
+                email: formData.get('email'),
+                phone: formData.get('phone'),
+                experience_years: parseInt(formData.get('experience')),
+                current_company: formData.get('currentCompany'),
+                linkedin_url: formData.get('linkedin'),
+                cover_letter: formData.get('coverLetter'),
+                applied_at: new Date().toISOString(),
+            };
+            
+            try {
+                const response = await fetch('http://localhost:8020/careers/apply', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data),
+                });
+                
+                if (response.ok) {
+                    document.getElementById('applicationForm').style.display = 'none';
+                    document.getElementById('successMessage').style.display = 'block';
+                    setTimeout(() => closeApplicationForm(), 3000);
+                } else {
+                    alert('Application submission failed. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Network error. Please try again later.');
+            }
+        }
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('applicationModal');
+            if (event.target == modal) {
+                closeApplicationForm();
+            }
+        }
+    </script>
+</body>
+</html>

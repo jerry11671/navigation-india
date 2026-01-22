@@ -1,0 +1,25 @@
+# Node / React build artifacts
+node_modules/
+
+# Build output (created inside container)
+build/
+dist/
+
+# Tooling / caches
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+.coverage/
+.vscode/
+.idea/
+.DS_Store
+
+# Git
+.git/
+.gitignore
+
+# Env files (should not be baked into images)
+.env
+.env.*

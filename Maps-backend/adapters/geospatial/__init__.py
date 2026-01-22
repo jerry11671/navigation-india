@@ -1,0 +1,2 @@
+# Geospatial adapters package
+

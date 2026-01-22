@@ -1,0 +1,180 @@
+version: '3.8'
+
+services:
+  # Fleet Service (Gold Premium, POA, DigiLocker)
+  fleet-service:
+    build:
+      context: ./services/fleet-service
+      dockerfile: Dockerfile
+    ports:
+      - "8050:8050"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/navigate_fleet
+      - REDIS_URL=redis://redis:6379/0
+      - DIGILOCKER_API_URL=https://api.digilocker.gov.in
+      - DIGILOCKER_CLIENT_ID=${DIGILOCKER_CLIENT_ID}
+      - DIGILOCKER_CLIENT_SECRET=${DIGILOCKER_CLIENT_SECRET}
+      - DIGILOCKER_REDIRECT_URI=http://localhost:8050/callback/digilocker
+      - FCM_SERVER_KEY=${FCM_SERVER_KEY}
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./services/fleet-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8050 --reload
+    restart: unless-stopped
+
+  # Compliance Service (Autonomous Rules Engine)
+  compliance-service:
+    build:
+      context: ./services/compliance-service
+      dockerfile: Dockerfile
+    ports:
+      - "8060:8060"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/navigate_compliance
+      - REDIS_URL=redis://redis:6379/1
+      - ML_MODEL_PATH=/app/models
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./services/compliance-service:/app
+      - ./ml_models:/app/models
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8060 --reload
+    restart: unless-stopped
+
+  # Communications Service (Push Notifications)
+  communications-service:
+    build:
+      context: ./services/communications-service
+      dockerfile: Dockerfile
+    ports:
+      - "8010:8010"
+    environment:
+      - FCM_SERVER_KEY=${FCM_SERVER_KEY}
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
+      - REDIS_URL=redis://redis:6379/2
+    depends_on:
+      - redis
+    volumes:
+      - ./services/communications-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8010 --reload
+    restart: unless-stopped
+
+  # Support Service (Customer Support Portal Backend)
+  support-service:
+    build:
+      context: ./services/support-service
+      dockerfile: Dockerfile
+    ports:
+      - "8055:8055"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/navigate_support
+      - REDIS_URL=redis://redis:6379/3
+      - COMMUNICATIONS_SERVICE_URL=http://communications-service:8010
+    depends_on:
+      - postgres
+      - redis
+      - communications-service
+    volumes:
+      - ./services/support-service:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8055 --reload
+    restart: unless-stopped
+
+  # Negotiator Engine (ML Bid Ranking, WebSocket Auctions)
+  negotiator-engine:
+    build:
+      context: ./services/negotiator-engine
+      dockerfile: Dockerfile
+    ports:
+      - "8006:8006"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/navigate_bids
+      - REDIS_URL=redis://redis:6379/4
+      - ML_MODEL_PATH=/app/models
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./services/negotiator-engine:/app
+      - ./ml_models:/app/models
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8006 --reload --ws-ping-interval 0.00833
+    restart: unless-stopped
+
+  # Support Portal Frontend (Static)
+  support-portal:
+    build:
+      context: ./services/support-portal
+      dockerfile: Dockerfile
+    ports:
+      - "8070:80"
+    volumes:
+      - ./services/support-portal/public:/usr/share/nginx/html
+    restart: unless-stopped
+
+  # Admin Panel (React)
+  admin-panel:
+    build:
+      context: ./admin-panel
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8055
+    volumes:
+      - ./admin-panel:/app
+      - /app/node_modules
+    command: npm start
+    restart: unless-stopped
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_MULTIPLE_DATABASES=navigate_fleet,navigate_compliance,navigate_support,navigate_bids
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh
+    restart: unless-stopped
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+
+  # Autonomous Workers (Background Tasks)
+  autonomous-workers:
+    build:
+      context: ./services/fleet-service
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@postgres:5432/navigate_fleet
+      - REDIS_URL=redis://redis:6379/5
+      - FCM_SERVER_KEY=${FCM_SERVER_KEY}
+      - COMMUNICATIONS_SERVICE_URL=http://communications-service:8010
+    depends_on:
+      - postgres
+      - redis
+      - communications-service
+    volumes:
+      - ./services/fleet-service:/app
+    command: python -m app.workers.autonomous_scheduler
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  default:
+    name: navigate_autonomous_network
