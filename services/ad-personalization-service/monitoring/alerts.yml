@@ -1,0 +1,105 @@
+# Prometheus Alert Rules for Navigate Ad System
+
+groups:
+  - name: ad_personalization_alerts
+    interval: 30s
+    rules:
+      # High error rate
+      - alert: HighErrorRate
+        expr: rate(ad_failures_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High ad failure rate detected"
+          description: "Ad failure rate is {{ $value }} (>5% threshold)"
+
+      # Low health score
+      - alert: LowHealthScore
+        expr: system_health_score < 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "System health degraded"
+          description: "Health score is {{ $value }} (target: >95)"
+
+      # High response time
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(response_time_seconds_bucket[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API response time"
+          description: "95th percentile response time is {{ $value }}s (target: <100ms)"
+
+      # Service down
+      - alert: ServiceDown
+        expr: up{job="ad-personalization"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Ad personalization service is down"
+          description: "Service has been down for more than 1 minute"
+
+      # Low revenue
+      - alert: LowAdRevenue
+        expr: rate(ad_revenue_total[1h]) < 100
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ad revenue below expected"
+          description: "Revenue rate is {{ $value }} rupees/hour (expected: >100)"
+
+      # Redis connection issues
+      - alert: RedisConnectionFailed
+        expr: redis_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis connection failed"
+          description: "Cannot connect to Redis cache"
+
+      # Database connection issues
+      - alert: DatabaseConnectionFailed
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database connection failed"
+          description: "Cannot connect to PostgreSQL"
+
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: (node_memory_Active_bytes / node_memory_MemTotal_bytes) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value | humanizePercentage }}"
+
+      # High disk usage
+      - alert: HighDiskUsage
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space"
+          description: "Only {{ $value | humanizePercentage }} disk space remaining"
+
+      # ML model accuracy degradation
+      - alert: MLAccuracyDegraded
+        expr: ml_model_accuracy < 0.95
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ML model accuracy below threshold"
+          description: "Model accuracy is {{ $value }} (target: >97%)"

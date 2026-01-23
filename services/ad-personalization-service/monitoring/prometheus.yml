@@ -1,0 +1,82 @@
+# Prometheus Configuration for Navigate Ad Personalization Service
+# Monitors all critical metrics for the agentic ad system
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'navigate-india'
+    service: 'ad-personalization'
+    environment: 'production'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - "alerts.yml"
+
+# Scrape configurations
+scrape_configs:
+  # Ad Personalization Service
+  - job_name: 'ad-personalization'
+    static_configs:
+      - targets: ['ad-personalization:8099']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+
+  # Identity Service
+  - job_name: 'identity-service'
+    static_configs:
+      - targets: ['identity-service:8001']
+    metrics_path: '/metrics'
+
+  # Support Service
+  - job_name: 'support-service'
+    static_configs:
+      - targets: ['support-service:8002']
+    metrics_path: '/metrics'
+
+  # Negotiator Engine
+  - job_name: 'negotiator-engine'
+    static_configs:
+      - targets: ['negotiator-engine:8003']
+    metrics_path: '/metrics'
+
+  # Redis Exporter
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+
+  # PostgreSQL Exporter
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+
+  # Node Exporter (system metrics)
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']
+
+  # Blackbox Exporter (endpoint monitoring)
+  - job_name: 'blackbox'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://ad-personalization:8099/health
+          - http://identity-service:8001/health
+          - http://support-service:8002/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

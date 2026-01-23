@@ -1,0 +1,31 @@
+# Next-Gen Route Optimization Requirements
+# Deep Reinforcement Learning (PPO)
+
+# Core ML frameworks
+torch>=2.1.0
+numpy>=1.24.0
+
+# RL frameworks
+gym>=0.26.0
+stable-baselines3>=2.2.1
+
+# Graph processing
+torch-geometric>=2.4.0
+networkx>=3.2.0
+
+# API and async
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+aioredis>=2.0.1
+httpx>=0.25.0
+
+# Environment and config
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+
+# Utilities
+ujson>=5.8.0
+
+# Optional: For production
+gunicorn>=21.2.0
+prometheus-client>=0.19.0
