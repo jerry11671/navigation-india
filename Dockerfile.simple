@@ -1,0 +1,44 @@
+FROM python:3.11-slim
+
+# Install nginx
+RUN apt-get update && apt-get install -y nginx && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements first for better caching
+COPY services/core-api/requirements.txt ./core-api-requirements.txt
+COPY services/identity-service/requirements.txt ./identity-requirements.txt
+COPY services/ad-personalization-service/requirements.txt ./ads-requirements.txt
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r core-api-requirements.txt
+RUN pip install --no-cache-dir -r identity-requirements.txt  
+RUN pip install --no-cache-dir -r ads-requirements.txt
+
+# Copy application code
+COPY services/ ./services/
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
+
+# Create startup script
+COPY <<EOF /start.sh
+#!/bin/bash
+set -e
+
+# Start services in background
+cd /app/services/core-api && python -m uvicorn main:app --host 0.0.0.0 --port 8000 &
+cd /app/services/identity-service && python -m uvicorn main:app --host 0.0.0.0 --port 8010 &
+cd /app/services/ad-personalization-service && python -m uvicorn main:app --host 0.0.0.0 --port 8099 &
+
+# Wait for services to start
+sleep 5
+
+# Start nginx in foreground
+nginx -g "daemon off;"
+EOF
+
+RUN chmod +x /start.sh
+
+EXPOSE 80
+
+CMD ["/start.sh"]

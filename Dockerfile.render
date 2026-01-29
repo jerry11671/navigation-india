@@ -1,0 +1,40 @@
+FROM nginx:alpine
+
+# Install Python and dependencies
+RUN apk add --no-cache python3 py3-pip python3-dev build-base
+
+# Copy nginx configuration
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
+
+# Create app directory
+WORKDIR /app
+
+# Copy all services
+COPY services/ ./services/
+COPY admin-panel/ ./admin-panel/
+
+# Install Python dependencies for all services
+RUN cd services/core-api && pip3 install -r requirements.txt
+RUN cd services/identity-service && pip3 install -r requirements.txt
+RUN cd services/ad-personalization-service && pip3 install -r requirements.txt
+RUN cd services/support-service && pip3 install -r requirements.txt
+RUN cd services/negotiator-engine && pip3 install -r requirements.txt
+
+# Install Node.js for admin panel
+RUN apk add --no-cache nodejs npm
+RUN cd admin-panel && npm install && npm run build
+
+# Create startup script
+RUN echo '#!/bin/sh' > /start.sh && \
+    echo 'cd /app/services/core-api && python3 -m uvicorn main:app --host 0.0.0.0 --port 8000 &' >> /start.sh && \
+    echo 'cd /app/services/identity-service && python3 -m uvicorn main:app --host 0.0.0.0 --port 8010 &' >> /start.sh && \
+    echo 'cd /app/services/ad-personalization-service && python3 -m uvicorn main:app --host 0.0.0.0 --port 8099 &' >> /start.sh && \
+    echo 'cd /app/services/support-service && python3 -m uvicorn main:app --host 0.0.0.0 --port 8020 &' >> /start.sh && \
+    echo 'cd /app/services/negotiator-engine && python3 -m uvicorn main:app --host 0.0.0.0 --port 8006 &' >> /start.sh && \
+    echo 'cd /app/admin-panel && npm start &' >> /start.sh && \
+    echo 'nginx -g "daemon off;"' >> /start.sh && \
+    chmod +x /start.sh
+
+EXPOSE 80
+
+CMD ["/start.sh"]

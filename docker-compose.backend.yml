@@ -1,0 +1,182 @@
+version: '3.8'
+
+services:
+  # Database
+  postgres:
+    image: postgres:14-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=navigate_admin
+      - POSTGRES_PASSWORD=navigate_secure_pass
+      - POSTGRES_DB=navigate_auth
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  # Cache - Multiple Redis instances
+  redis-core:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-core-data:/data
+
+  redis-location:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-location-data:/data
+
+  redis-booking:
+    image: redis:7-alpine
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis-booking-data:/data
+
+  redis-notification:
+    image: redis:7-alpine
+    ports:
+      - "6382:6379"
+    volumes:
+      - redis-notification-data:/data
+
+  redis-ads:
+    image: redis:7-alpine
+    ports:
+      - "6383:6379"
+    volumes:
+      - redis-ads-data:/data
+
+  redis-services:
+    image: redis:7-alpine
+    ports:
+      - "6384:6379"
+    volumes:
+      - redis-services-data:/data
+
+  # RUNNABLE SERVICES (have main.py + Dockerfile)
+  
+  # Core API (main service)
+  core-api:
+    build: ./services/core-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://navigate_admin:navigate_secure_pass@postgres:5432/navigate_auth
+      - REDIS_URL=redis://redis-core:6379/0
+    depends_on:
+      - postgres
+      - redis-core
+
+  # Ad Personalization (has main.py + Dockerfile)
+  ad-personalization:
+    build: ./services/ad-personalization-service
+    ports:
+      - "8099:8099"
+    environment:
+      - REDIS_URL=redis://redis-ads:6379/0
+    depends_on:
+      - redis-ads
+
+  # Booking Payment (has main.py + Dockerfile)
+  booking-payment:
+    build: ./services/booking-payment
+    ports:
+      - "8006:8006"
+    environment:
+      - DATABASE_URL=postgresql://navigate_admin:navigate_secure_pass@postgres:5432/navigate_bookings
+      - REDIS_URL=redis://redis-booking:6379/0
+    depends_on:
+      - postgres
+      - redis-booking
+
+  # Location Service (Node.js - has index.js + Dockerfile)
+  location-service:
+    build: ./services/location-service
+    ports:
+      - "8003:8003"
+    environment:
+      - REDIS_URL=redis://redis-location:6379/0
+    depends_on:
+      - redis-location
+
+  # Notification (has main.py + Dockerfile)
+  notification:
+    build: ./services/notification
+    ports:
+      - "8004:8004"
+    environment:
+      - REDIS_URL=redis://redis-notification:6379/0
+    depends_on:
+      - redis-notification
+
+  # Bid Service (has app/main.py + Dockerfile)
+  bid-service:
+    build: ./services/bid-service
+    ports:
+      - "8005:8005"
+    environment:
+      - REDIS_URL=redis://redis-services:6379/0
+    depends_on:
+      - redis-services
+
+  # Communications Service (has Dockerfile)
+  communications-service:
+    build: ./services/communications-service
+    ports:
+      - "8050:8050"
+    environment:
+      - REDIS_URL=redis://redis-services:6379/0
+    depends_on:
+      - redis-services
+
+  # Compliance Service (has Dockerfile)
+  compliance-service:
+    build: ./services/compliance-service
+    ports:
+      - "8051:8051"
+    environment:
+      - REDIS_URL=redis://redis-services:6379/0
+    depends_on:
+      - redis-services
+
+  # Fleet Service (has Dockerfile)
+  fleet-service:
+    build: ./services/fleet-service
+    ports:
+      - "8052:8052"
+    environment:
+      - REDIS_URL=redis://redis-services:6379/0
+    depends_on:
+      - redis-services
+
+  # Error Tracking Service (has app/main.py + Dockerfile)
+  error-tracking-service:
+    build: ./services/error-tracking-service
+    ports:
+      - "8053:8053"
+    environment:
+      - REDIS_URL=redis://redis-services:6379/0
+    depends_on:
+      - redis-services
+
+  # Monitoring Service (has app/main.py + Dockerfile)
+  monitoring-service:
+    build: ./services/monitoring-service
+    ports:
+      - "8054:8054"
+    environment:
+      - REDIS_URL=redis://redis-services:6379/0
+    depends_on:
+      - redis-services
+
+volumes:
+  postgres-data:
+  redis-core-data:
+  redis-location-data:
+  redis-booking-data:
+  redis-notification-data:
+  redis-ads-data:
+  redis-services-data:

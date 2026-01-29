@@ -1,0 +1,103 @@
+services:
+  # Main API Gateway with nginx
+  - type: web
+    name: navigate-india-gateway
+    env: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "80"
+    
+  # Core API Service
+  - type: web
+    name: navigate-core-api
+    env: python
+    buildCommand: "cd services/core-api && pip install -r requirements.txt"
+    startCommand: "cd services/core-api && python -m uvicorn main:app --host 0.0.0.0 --port 8000"
+    plan: starter
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+
+  # Identity Service
+  - type: web
+    name: navigate-identity
+    env: python
+    buildCommand: "cd services/identity-service && pip install -r requirements.txt"
+    startCommand: "cd services/identity-service && python -m uvicorn main:app --host 0.0.0.0 --port 8010"
+    plan: starter
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+
+  # Ad Personalization Service
+  - type: web
+    name: navigate-ads
+    env: python
+    buildCommand: "cd services/ad-personalization-service && pip install -r requirements.txt"
+    startCommand: "cd services/ad-personalization-service && python -m uvicorn main:app --host 0.0.0.0 --port 8099"
+    plan: starter
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GOOGLE_ADMOB_APP_ID
+        sync: false
+      - key: META_PLACEMENT_ID
+        sync: false
+      - key: INMOBI_ACCOUNT_ID
+        sync: false
+
+  # Support Service
+  - type: web
+    name: navigate-support
+    env: python
+    buildCommand: "cd services/support-service && pip install -r requirements.txt"
+    startCommand: "cd services/support-service && python -m uvicorn main:app --host 0.0.0.0 --port 8020"
+    plan: starter
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+
+  # Negotiator Engine
+  - type: web
+    name: navigate-negotiator
+    env: python
+    buildCommand: "cd services/negotiator-engine && pip install -r requirements.txt"
+    startCommand: "cd services/negotiator-engine && python -m uvicorn main:app --host 0.0.0.0 --port 8006"
+    plan: starter
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+
+  # Admin Panel
+  - type: web
+    name: navigate-admin
+    env: node
+    buildCommand: "cd admin-panel && npm install && npm run build"
+    startCommand: "cd admin-panel && npm start"
+    plan: starter
+    envVars:
+      - key: REACT_APP_API_URL
+        value: "https://navigate-india-gateway.onrender.com"
+
+databases:
+  - name: navigate-postgres
+    databaseName: navigate_db
+    user: navigate_user
+    plan: starter
+
+  - name: navigate-redis
+    plan: starter

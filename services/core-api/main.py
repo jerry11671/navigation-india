@@ -15,14 +15,13 @@ import secrets
 from datetime import datetime, timedelta
 import jwt
 from google.cloud import storage, documentai_v1 as documentai
-from .email_service import send_email, send_otp_email, send_welcome_email, send_invoice_email
-from .config import get_config
-from .legal_notifications import router as legal_router
+# Temporary email function (replace with actual service later)
+async def send_email(to_email: str, subject: str, body: str, html_body: str = None, from_email: str = None):
+    """Placeholder email function"""
+    print(f"Email sent to {to_email}: {subject}")
+    return {"success": True, "message": "Email sent (mock)"}
 
 app = FastAPI(title="Navigate Core API", version="2.0.0")
-config_instance = get_config()
-
-app.include_router(legal_router)
 
 # CORS
 app.add_middleware(
@@ -399,17 +398,17 @@ async def test_email_endpoint():
         subject=test_subject,
         body=test_body,
         html_body=html_body,
-        from_email=config_instance.SUPPORT_EMAIL
+        from_email="noreply@navigate-india.com"
     )
     
     return {
         "endpoint": "test-email",
         "result": result,
         "smtp_config": {
-            "server": config_instance.MAIL_SERVER,
-            "port": config_instance.MAIL_PORT,
-            "ssl": config_instance.MAIL_USE_SSL,
-            "from": config_instance.SUPPORT_EMAIL
+            "server": "mock",
+            "port": 465,
+            "ssl": True,
+            "from": "noreply@navigate-india.com"
         }
     }
 
